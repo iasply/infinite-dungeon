@@ -1,0 +1,55 @@
+# --- Pastas geradas pelo Unity ---------------------------------------------
+# Tudo aqui é reconstruído a partir de Assets/ + ProjectSettings/ + Packages/.
+# Library/ sozinha tem ~1,5 GB e 35 mil arquivos: versionar isso tornaria o
+# repositório inutilizável e não guardaria nenhuma informação nova.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# --- Projetos e soluções gerados pelo Unity para a IDE -----------------------
+# Regenerados a cada importação; versionar só causa conflito.
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.vscode/
+
+# --- Saídas de build ---------------------------------------------------------
+*.apk
+*.aab
+*.unitypackage
+*.app
+ExportedObj/
+crashlytics-build.properties
+/[Aa]ssets/[Ss]treamingAssets/aa/
+/[Aa]ssets/[Aa]ddressableAssetsData/*/*.bin*
+
+# --- Sistema operacional -----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Arquivos .meta órfãos ---------------------------------------------------
+# O .meta de algo ignorado não serve pra nada e confunde o Unity de quem clonar.
+/[Ll]ibrary.meta
+/[Tt]emp.meta
+/[Ll]ogs.meta
+/[Uu]ser[Ss]ettings.meta

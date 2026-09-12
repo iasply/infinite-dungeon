@@ -1,0 +1,77 @@
+using System;
+using UnityEngine;
+
+namespace ProceduralHappy.Combat
+{
+    /// <summary>
+    /// Vida genérica. Qualquer ataque que encontre este componente num Collider2D pode
+    /// causar dano nele — usado tanto pelo player quanto pelos inimigos.
+    /// Toda mudança sai pelo evento <see cref="Changed"/>: quem exibe vida (HUD de tela,
+    /// barra de mundo) reage a ele em vez de ficar lendo o valor todo frame.
+    /// </summary>
+    public class Health : MonoBehaviour, IResource
+    {
+        [SerializeField] private float max = 100f;
+
+        public float Max => max;
+        public float Current { get; private set; }
+        public bool IsDead { get; private set; }
+
+        public event Action<float, float> Changed;
+        public event Action Died;
+
+        private Armor armor;
+
+        private void Awake()
+        {
+            Current = max;
+            armor = GetComponent<Armor>();
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (IsDead || amount <= 0f)
+            {
+                return;
+            }
+
+            // A armadura entra aqui, e não na vida máxima: ela desconta o golpe que chega,
+            // então quem bate não precisa saber que ela existe.
+            if (armor != null)
+            {
+                amount = armor.Mitigate(amount);
+            }
+
+            SetCurrent(Current - amount);
+
+            if (Current <= 0f)
+            {
+                IsDead = true;
+                Died?.Invoke();
+                Destroy(gameObject);
+            }
+        }
+
+        public void Heal(float amount)
+        {
+            if (IsDead || amount <= 0f)
+            {
+                return;
+            }
+
+            SetCurrent(Current + amount);
+        }
+
+        private void SetCurrent(float value)
+        {
+            float clamped = Mathf.Clamp(value, 0f, max);
+            if (clamped == Current)
+            {
+                return;
+            }
+
+            Current = clamped;
+            Changed?.Invoke(Current, max);
+        }
+    }
+}
