@@ -1,4 +1,5 @@
 using UnityEngine;
+using ProceduralHappy.Abilities;
 using ProceduralHappy.Combat;
 using ProceduralHappy.Room;
 using ProceduralHappy.Weapons;
@@ -30,6 +31,7 @@ namespace ProceduralHappy.Enemy
         private RoomPathfinder pathfinder;
         private Armor armor;
         private Stagger stagger;
+        private Adrenaline adrenaline;
         private float cooldownTimer;
         private Vector2 moveDirection;
 
@@ -47,6 +49,12 @@ namespace ProceduralHappy.Enemy
             }
         }
 
+        /// <summary>
+        /// O perfil de chefe, quando este inimigo é um. Null para os comuns — e é a
+        /// ausência dele, e não um booleano à parte, que diz "este é um inimigo qualquer".
+        /// </summary>
+        public BossDefinition Boss { get; set; }
+
         public float TileSize
         {
             get => tileSize;
@@ -61,6 +69,7 @@ namespace ProceduralHappy.Enemy
             rb = GetComponent<Rigidbody2D>();
             armor = GetComponent<Armor>();
             stagger = GetComponent<Stagger>();
+            adrenaline = GetComponent<Adrenaline>();
 
             if (weapon == null)
             {
@@ -92,7 +101,7 @@ namespace ProceduralHappy.Enemy
             float distance = Vector2.Distance(transform.position, player.position);
             float engageRange = strategy.GetEngageRange(weapon, tileSize, detectionRange);
 
-            moveDirection = strategy.ChasesPlayer && distance > engageRange ? ChaseDirection() : Vector2.zero;
+            moveDirection = DecideMovement(strategy, distance, engageRange);
 
             cooldownTimer -= Time.deltaTime;
             if (cooldownTimer > 0f || distance > engageRange)
@@ -100,12 +109,59 @@ namespace ProceduralHappy.Enemy
                 return;
             }
 
+            // A habilidade tem prioridade sobre o golpe comum: se a barra encheu, é ela que
+            // sai. Do contrário o inimigo guardaria a barra cheia para sempre, atacando
+            // normalmente, e o jogador nunca veria a habilidade do outro lado.
+            if (TryUseSpecial())
+            {
+                return;
+            }
+
             if (stamina.TrySpend(weapon.StaminaCost))
             {
-                var context = new EnemyAttackContext(gameObject, transform.position, DirectionToPlayer(), tileSize);
+                var context = new EnemyAttackContext(gameObject, this, transform.position, DirectionToPlayer(), tileSize);
                 strategy.Execute(context, weapon);
                 cooldownTimer = weapon.Cooldown;
             }
+        }
+
+        /// <summary>
+        /// Para onde o corpo vai neste quadro.
+        ///
+        /// O recuo (só os chefes têm) vem ANTES da perseguição: um chefe de arco que
+        /// avança até o alcance e para vira um alvo parado. Recuando, ele obriga o jogador
+        /// a atravessar a sala sob flechas — que é a luta que a arma dele deveria dar.
+        /// </summary>
+        private Vector2 DecideMovement(IEnemyAttackStrategy strategy, float distance, float engageRange)
+        {
+            if (Boss != null && Boss.RetreatTiles > 0f && distance < Boss.RetreatTiles * tileSize)
+            {
+                return -DirectionToPlayer();
+            }
+
+            return strategy.ChasesPlayer && distance > engageRange ? ChaseDirection() : Vector2.zero;
+        }
+
+        /// <summary>
+        /// Dispara a especial da arma dele, se a barra estiver cheia. É o MESMO catálogo do
+        /// jogador — um inimigo de martelo investe igual, e é isso que ensina o jogador o
+        /// que a habilidade faz antes de ele próprio usá-la.
+        ///
+        /// A recarga fica maior que a do golpe comum de propósito: a habilidade é grande e
+        /// emendá-la num ataque logo em seguida não daria tempo de reagir.
+        /// </summary>
+        private bool TryUseSpecial()
+        {
+            if (adrenaline == null || !adrenaline.TryConsume())
+            {
+                return false;
+            }
+
+            var context = new AbilityContext(gameObject, this, DirectionToPlayer(), tileSize, weapon);
+            AbilityCatalog.For(weapon).Execute(context);
+
+            cooldownTimer = weapon.Cooldown * 2f;
+            return true;
         }
 
         private void FixedUpdate()

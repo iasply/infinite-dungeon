@@ -1,3 +1,4 @@
+using UnityEngine;
 using ProceduralHappy.Weapons;
 
 namespace ProceduralHappy.Gear
@@ -9,6 +10,12 @@ namespace ProceduralHappy.Gear
     /// </summary>
     public interface IEquipmentHolder
     {
+        /// <summary>
+        /// Quem está interagindo. Existe porque nem todo interagível mexe em equipamento:
+        /// uma poção precisa chegar na vida, e sem isto ela teria que conhecer o jogador.
+        /// </summary>
+        GameObject Owner { get; }
+
         WeaponDefinition WeaponOfKind(WeaponKind kind);
 
         /// <summary>Equipa a arma e devolve a que saiu da mão.</summary>

@@ -25,6 +25,16 @@ namespace ProceduralHappy.Combat
         /// <summary>Disparado quando a arma guardada muda (o jogador trocou pela dele).</summary>
         public event Action<WeaponDrop> WeaponSwapped;
 
+        /// <summary>
+        /// Disparado quando o item sai do chão sem deixar nada no lugar — o jogador
+        /// tinha o espaço daquela forma vazio e só o preencheu.
+        ///
+        /// Quem destrói é a sala, não o item: é ela que mantém a lista do que está no chão,
+        /// e um item que se destruísse sozinho continuaria nessa lista e reapareceria na
+        /// próxima vez que o jogador entrasse aqui.
+        /// </summary>
+        public event Action<WeaponDrop> Taken;
+
         public static WeaponDrop Spawn(Transform parent, Vector3 localPosition, WeaponDefinition weapon)
         {
             var go = new GameObject($"Drop_{weapon.Kind}_{weapon.Variant}");
@@ -63,7 +73,16 @@ namespace ProceduralHappy.Combat
 
         public override void Use(IEquipmentHolder holder)
         {
-            SetWeapon(holder.SwapWeapon(Weapon));
+            WeaponDefinition outgoing = holder.SwapWeapon(Weapon);
+
+            if (outgoing == null)
+            {
+                // O espaço estava vazio: não houve troca, o item apenas saiu do chão.
+                Taken?.Invoke(this);
+                return;
+            }
+
+            SetWeapon(outgoing);
             WeaponSwapped?.Invoke(this);
         }
 

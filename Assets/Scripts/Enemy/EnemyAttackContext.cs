@@ -10,9 +10,17 @@ namespace ProceduralHappy.Enemy
         public readonly Vector2 DirectionToPlayer;
         public readonly float TileSize;
 
-        public EnemyAttackContext(GameObject attacker, Vector3 position, Vector2 directionToPlayer, float tileSize)
+        /// <summary>
+        /// Quem roda as corrotinas. O golpe corpo a corpo tem preparação antes de doer, e
+        /// isso acontece ao longo do tempo — só um MonoBehaviour vivo pode esperar.
+        /// </summary>
+        public readonly MonoBehaviour Runner;
+
+        public EnemyAttackContext(GameObject attacker, MonoBehaviour runner, Vector3 position,
+            Vector2 directionToPlayer, float tileSize)
         {
             Attacker = attacker;
+            Runner = runner;
             Position = position;
             DirectionToPlayer = directionToPlayer;
             TileSize = tileSize;

@@ -27,6 +27,14 @@ namespace ProceduralHappy.Enemy
         /// <summary>Armadura cai na metade da taxa da arma, seja qual for a taxa da arma.</summary>
         public const float ArmorDropRatio = 0.5f;
 
+        /// <summary>
+        /// O quão mais rápido a adrenalina do inimigo enche. Ele não mata ninguém e causa
+        /// menos dano que o jogador, então pelas regras normais a habilidade dele quase
+        /// nunca sairia — este número é o que garante que o jogador veja a habilidade
+        /// acontecendo contra ele.
+        /// </summary>
+        public const float AdrenalineChargeMultiplier = 1.2f;
+
         private const float DamageMultiplier = 0.6f;
         private const float CooldownMultiplier = 1.5f;
         private const float StaminaMultiplier = 0.85f;

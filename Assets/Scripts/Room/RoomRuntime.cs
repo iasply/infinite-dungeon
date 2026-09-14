@@ -65,6 +65,7 @@ namespace ProceduralHappy.Room
             }
 
             RestoreDrops();
+            RestoreChest();
 
             // a saída já estava aberta e o jogador saiu e voltou nesta sala: reabre no
             // mesmo lugar, senão ele ficaria preso no andar sem ter como encerrar.
@@ -221,6 +222,64 @@ namespace ProceduralHappy.Room
 
         // --- armas largadas no chão ---------------------------------------------------
 
+        // --- baú do tesouro ------------------------------------------------------------
+
+        /// <summary>
+        /// Recria o baú se a sala tem um e ele ainda não foi aberto. Onde ele fica já foi
+        /// validado na montagem do andar (chão, e alcançável a pé); aqui é só construir.
+        /// </summary>
+        private void RestoreChest()
+        {
+            if (!Data.ChestCell.HasValue || Data.ChestOpened)
+            {
+                return;
+            }
+
+            Vector2Int cell = Data.ChestCell.Value;
+            TreasureChest chest = TreasureChest.Spawn(transform, LocalPosition(cell.x, cell.y));
+
+            chest.Opened += OnChestOpened;
+        }
+
+        /// <summary>
+        /// O baú larga o prêmio no chão ao lado e some para sempre. Largar em vez de dar na
+        /// mão é o que faz o prêmio passar pela mesma ficha de troca do resto — inclusive a
+        /// pergunta "trocar pelo seu X?".
+        /// </summary>
+        private void OnChestOpened(TreasureChest chest)
+        {
+            Data.ChestOpened = true;
+
+            Vector2Int cell = Data.ChestCell ?? WorldToCell(chest.transform.position);
+            SpawnChestReward(cell);
+
+            Destroy(chest.gameObject);
+        }
+
+        /// <summary>
+        /// O que sai do baú. A poção é a mais comum de propósito: ela é a única fonte de
+        /// vida do jogo, e num andar longo é o que decide se dá pra continuar.
+        /// </summary>
+        private void SpawnChestReward(Vector2Int cell)
+        {
+            float roll = UnityEngine.Random.value;
+
+            if (roll < 0.5f)
+            {
+                HealthPotion potion = HealthPotion.Spawn(transform, LocalPosition(cell.x, cell.y));
+                potion.Consumed += p => Destroy(p.gameObject);
+                return;
+            }
+
+            if (roll < 0.8f)
+            {
+                SpawnWeaponDrop(cell, WeaponCatalog.Random());
+                return;
+            }
+
+            SpawnArmorDrop(cell, ArmorCatalog.Random());
+        }
+
         // --- saída do andar ------------------------------------------------------------
 
         /// <summary>
@@ -298,9 +357,24 @@ namespace ProceduralHappy.Room
         {
             WeaponDrop drop = WeaponDrop.Spawn(transform, LocalPosition(cell.x, cell.y), weapon);
             drop.WeaponSwapped += _ => SyncDrops();
+            drop.Taken += OnWeaponDropTaken;
 
             weaponDrops[drop] = cell;
             SyncDrops();
+        }
+
+        /// <summary>
+        /// O jogador levou a arma sem deixar nada no lugar. A sala tira o item da lista
+        /// ANTES de destruí-lo: o Destroy do Unity só acontece no fim do frame, e um
+        /// SyncDrops que rodasse antes disso ainda veria o objeto vivo e o gravaria de
+        /// volta — fazendo o item reaparecer na próxima entrada.
+        /// </summary>
+        private void OnWeaponDropTaken(WeaponDrop drop)
+        {
+            weaponDrops.Remove(drop);
+            SyncDrops();
+
+            Destroy(drop.gameObject);
         }
 
         private void SpawnArmorDrop(Vector2Int cell, ArmorDefinition armor)
@@ -376,13 +450,21 @@ namespace ProceduralHappy.Room
             // diz o que ele faz, o tom diz se a arma é leve ou pesada.
             // Guardamos a arma DO CATÁLOGO: é ela que cai no chão se ele largar. O inimigo
             // empunha a versão enfraquecida, mas quem pega o drop recebe a arma inteira.
-            WeaponDefinition weapon = WeaponCatalog.Random();
+            // A última sala tem o CHEFE do andar. Ele empunha uma das 3 armas e a leva ao
+            // limite: mais vida, corpo maior e a habilidade especial saindo o tempo todo.
+            BossDefinition boss = Data.IsLastRoom ? BossCatalog.Random() : null;
+
+            WeaponDefinition weapon = boss != null
+                ? WeaponCatalog.Get(boss.Kind, WeaponVariant.Heavy)
+                : WeaponCatalog.Random();
 
             // ...e com uma das 3 armaduras, as mesmas do jogador. Ela aparece como uma
             // moldura em volta dele: a cor de dentro diz a arma, a de fora diz a armadura.
             ArmorDefinition armorWorn = ArmorCatalog.Random();
 
-            var go = new GameObject($"Enemy_{weapon.Kind}_{weapon.Variant}_{armorWorn.Class}");
+            var go = new GameObject(boss != null
+                ? $"Boss_{boss.DisplayName}"
+                : $"Enemy_{weapon.Kind}_{weapon.Variant}_{armorWorn.Class}");
             go.transform.SetParent(transform);
             go.transform.localPosition = localPos;
 
@@ -390,8 +472,14 @@ namespace ProceduralHappy.Room
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = tileSprite;
-            sr.color = weapon.Tint;
+            sr.color = boss != null ? boss.Tint : weapon.Tint;
             sr.sortingOrder = 1;
+
+            // O chefe é maior, e o corpo cresce junto. Escalar o GameObject inteiro faria o
+            // colisor crescer também, o que é o certo — mas por isso as escalas do catálogo
+            // são modestas: um corpo largo demais tromba nas quinas da sala.
+            float scale = boss != null ? boss.Scale : 1f;
+            go.transform.localScale = Vector3.one * scale;
 
             var collider = go.AddComponent<CircleCollider2D>();
             collider.isTrigger = false; // sólido: bate em parede e no player ao perseguir
@@ -404,6 +492,15 @@ namespace ProceduralHappy.Room
             go.AddComponent<EnemyMarker>();
             go.AddComponent<Stagger>();
 
+            // Mesma barra do jogador, mas enchendo mais rápido e começando num ponto
+            // sorteado: se todos partissem de zero, as habilidades da sala sairiam todas
+            // no mesmo instante.
+            var enemyAdrenaline = go.AddComponent<Adrenaline>();
+            enemyAdrenaline.ChargeMultiplier = boss != null
+                ? boss.AdrenalineMultiplier
+                : EnemyArsenal.AdrenalineChargeMultiplier;
+            enemyAdrenaline.RandomizeStart(0.5f);
+
             // Antes de Health/Stamina: os dois procuram a armadura no Awake deles, e o
             // Awake de um componente roda assim que ele é adicionado.
             go.AddComponent<Armor>().Equip(armorWorn);
@@ -411,8 +508,20 @@ namespace ProceduralHappy.Room
             var health = go.AddComponent<Health>();
             go.AddComponent<Stamina>();
 
+            WeaponDefinition carried = EnemyArsenal.ForEnemy(weapon);
+
+            if (boss != null)
+            {
+                // A vida só pode ser ajustada DEPOIS do AddComponent: o Awake do Health roda
+                // no instante em que ele é adicionado, e já enche a barra com o valor padrão.
+                health.SetMaxAndFill(health.Max * boss.HealthMultiplier);
+
+                carried = carried.Scaled(boss.DamageMultiplier, 1f, 1f, 1f, keepControlEffects: true);
+            }
+
             var combat = go.AddComponent<EnemyCombat>();
-            combat.Weapon = EnemyArsenal.ForEnemy(weapon);
+            combat.Weapon = carried;
+            combat.Boss = boss;
             combat.TileSize = TileSize;
 
             go.AddComponent<WorldHealthBar>();

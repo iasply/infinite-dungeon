@@ -41,6 +41,15 @@ namespace ProceduralHappy.Room
         /// vez limpa, a sala nunca mais gera inimigos ao ser reconstruída (reentrada).</summary>
         public bool Cleared;
 
+        /// <summary>
+        /// Onde o baú desta sala está, se ela tem um. Validado na montagem: chão, e
+        /// alcançável a pé a partir das portas.
+        /// </summary>
+        public Vector2Int? ChestCell;
+
+        /// <summary>Uma vez aberto, o baú não volta ao reentrar na sala.</summary>
+        public bool ChestOpened;
+
         /// <summary>Armas largadas aqui. Sobrevivem a sair e voltar na sala.</summary>
         public List<DroppedWeapon> DroppedWeapons = new List<DroppedWeapon>();
 

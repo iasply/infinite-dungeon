@@ -52,6 +52,18 @@ namespace ProceduralHappy.Combat
             }
         }
 
+        /// <summary>
+        /// Redefine a vida máxima e enche. Serve para quem nasce diferente do padrão — o
+        /// chefe. Precisa existir porque o Awake do Health roda no instante do
+        /// AddComponent, antes de quem está criando a criatura poder dizer qualquer coisa.
+        /// </summary>
+        public void SetMaxAndFill(float value)
+        {
+            max = Mathf.Max(1f, value);
+            Current = max;
+            Changed?.Invoke(Current, max);
+        }
+
         public void Heal(float amount)
         {
             if (IsDead || amount <= 0f)

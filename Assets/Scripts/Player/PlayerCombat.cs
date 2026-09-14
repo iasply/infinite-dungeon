@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ProceduralHappy.Abilities;
 using ProceduralHappy.Combat;
 using ProceduralHappy.Gear;
 using ProceduralHappy.Weapons;
@@ -28,6 +30,7 @@ namespace ProceduralHappy.Player
 
         private PlayerController controller;
         private Stamina stamina;
+        private Adrenaline adrenaline;
         private Camera mainCamera;
 
         /// <summary>Uma arma por forma, na ordem do enum — é o que as teclas 1/2/3 selecionam.</summary>
@@ -35,8 +38,13 @@ namespace ProceduralHappy.Player
         private WeaponKind currentKind = WeaponKind.Sword;
         private float cooldownTimer;
 
+        /// <summary>A arma na mão. Null quando o espaço selecionado está vazio.</summary>
         public WeaponDefinition CurrentWeapon => loadout[(int)currentKind];
 
+        /// <summary>Qual espaço está selecionado — vale mesmo quando ele está vazio.</summary>
+        public WeaponKind CurrentKind => currentKind;
+
+        /// <summary>Uma entrada por forma, na ordem do enum. Entradas null são espaços vazios.</summary>
         public IReadOnlyList<WeaponDefinition> Loadout => loadout;
 
         public event Action<WeaponDefinition> WeaponChanged;
@@ -45,6 +53,7 @@ namespace ProceduralHappy.Player
         {
             controller = GetComponent<PlayerController>();
             stamina = GetComponent<Stamina>();
+            adrenaline = GetComponent<Adrenaline>();
             mainCamera = Camera.main;
 
             // Uma chamada explícita, e não escondida dentro de um getter: entrar numa fase
@@ -76,16 +85,49 @@ namespace ProceduralHappy.Player
 
             cooldownTimer -= Time.deltaTime;
 
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && cooldownTimer <= 0f)
+            if (Mouse.current == null)
+            {
+                return;
+            }
+
+            if (Mouse.current.leftButton.wasPressedThisFrame && cooldownTimer <= 0f)
             {
                 Attack();
             }
+            else if (Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                UseSpecial();
+            }
+        }
+
+        /// <summary>
+        /// A habilidade especial da arma na mão, no botão direito. Custa a barra de
+        /// adrenalina INTEIRA e ignora a estamina e a recarga do ataque comum: ela não é um
+        /// segundo ataque, é o que a barra cheia comprou.
+        /// </summary>
+        private void UseSpecial()
+        {
+            WeaponDefinition weapon = CurrentWeapon;
+
+            if (weapon == null || adrenaline == null || !adrenaline.TryConsume())
+            {
+                return;
+            }
+
+            Vector2 aim = GetMouseAimDirection();
+            controller.FaceTowards(aim);
+
+            var context = new AbilityContext(gameObject, this, aim, tileSize, weapon);
+            AbilityCatalog.For(weapon).Execute(context);
         }
 
         /// <summary>
         /// Monta o set da partida a partir do ARSENAL, sem sorteio nenhum: o jogador leva
         /// o que escolheu no menu, e o que ele não escolheu vem do que ele tem.
         /// Sortear aqui tornaria a coleção decorativa.
+        ///
+        /// Um espaço pode vir VAZIO (null) — é o jogador tendo deixado lugar de propósito
+        /// para encher com o que achar no chão durante o andar.
         /// </summary>
         private void BuildLoadout()
         {
@@ -95,6 +137,20 @@ namespace ProceduralHappy.Player
             foreach (WeaponKind kind in kinds)
             {
                 loadout[(int)kind] = WeaponLoadout.ForBattle(kind);
+            }
+
+            // Começar num espaço vazio faria o clique não responder logo de cara, como se
+            // o ataque estivesse quebrado. Começa na primeira arma que existir.
+            if (loadout[(int)currentKind] == null)
+            {
+                foreach (WeaponKind kind in kinds)
+                {
+                    if (loadout[(int)kind] != null)
+                    {
+                        currentKind = kind;
+                        break;
+                    }
+                }
             }
         }
 
@@ -111,16 +167,22 @@ namespace ProceduralHappy.Player
             if (keyboard.digit3Key.wasPressedThisFrame) SelectWeapon(WeaponKind.Sword);
         }
 
-        /// <summary>A arma que o jogador tem daquela forma — não precisa estar equipada.</summary>
+        /// <summary>
+        /// A arma que o jogador tem daquela forma — não precisa estar equipada.
+        /// Null quando aquele espaço está vazio.
+        /// </summary>
         public WeaponDefinition GetWeapon(WeaponKind kind) => loadout[(int)kind];
 
         /// <summary>
-        /// Põe <paramref name="incoming"/> no slot da forma dela e devolve a que estava
+        /// Põe <paramref name="incoming"/> no espaço da forma dela e devolve a que estava
         /// lá — é uma troca, não um ganho: quem pegou a arma do inimigo deixou a sua no
         /// lugar, e pode voltar e pegar de volta.
         ///
+        /// Devolve null quando o espaço estava VAZIO: nesse caso não houve troca, o
+        /// jogador só encheu o lugar que tinha deixado aberto — e nada fica no chão.
+        ///
         /// Já equipa a arma nova. Sem isso, apertar E não teria nenhum retorno visível
-        /// quando o slot trocado não fosse o que está na mão.
+        /// quando o espaço preenchido não fosse o que está na mão.
         /// </summary>
         public WeaponDefinition SwapWeapon(WeaponDefinition incoming)
         {
@@ -157,6 +219,11 @@ namespace ProceduralHappy.Player
 
             WeaponDefinition weapon = CurrentWeapon;
 
+            if (weapon == null)
+            {
+                return; // espaço vazio: vira para o mouse, mas não há com o que golpear
+            }
+
             if (!stamina.TrySpend(weapon.StaminaCost))
             {
                 return;
@@ -169,10 +236,37 @@ namespace ProceduralHappy.Player
             }
             else
             {
-                HitArea(weapon, controller.FacingDirection);
+                StartCoroutine(Swing(weapon, controller.FacingDirection));
             }
 
             cooldownTimer = weapon.Cooldown;
+        }
+
+        /// <summary>
+        /// O golpe corpo a corpo: prepara, e SÓ ENTÃO dói. A direção é travada no momento
+        /// do clique — você se compromete com um lado —, mas o centro é recalculado na
+        /// hora de acertar, porque o golpe sai de onde o corpo está, não de onde estava.
+        ///
+        /// A preparação é a diferença entre martelo e espada ser sentida: os dois já
+        /// tinham cadências muito diferentes, mas o golpe saía no mesmo instante nos dois.
+        /// </summary>
+        private IEnumerator Swing(WeaponDefinition weapon, Vector2Int facing)
+        {
+            Vector2 facingVector = facing == Vector2Int.zero ? Vector2.down : ((Vector2)facing).normalized;
+
+            float windup = WeaponSwing.WindupFor(weapon);
+            var boxSize = new Vector2(weapon.WidthTiles * tileSize, weapon.ReachTiles * tileSize);
+            var swingColor = new Color(weapon.Tint.r, weapon.Tint.g, weapon.Tint.b, 1f);
+
+            WeaponSwing.Spawn(transform, facingVector, boxSize, swingColor,
+                windup, flashDuration, WeaponSwing.StyleFor(weapon));
+
+            if (windup > 0f)
+            {
+                yield return new WaitForSeconds(windup);
+            }
+
+            HitArea(weapon, facingVector);
         }
 
         private void FireProjectile(WeaponDefinition weapon, Vector2 direction)
@@ -198,10 +292,14 @@ namespace ProceduralHappy.Player
             return direction.sqrMagnitude > 0.0001f ? direction.normalized : (Vector2)controller.FacingDirection;
         }
 
-        private void HitArea(WeaponDefinition weapon, Vector2Int facing)
+        /// <summary>
+        /// O instante em que o golpe dói. Já não desenha nada: o desenho é do
+        /// <see cref="WeaponSwing"/>, que começou antes daqui, e o que aparece na hora do
+        /// contato é o <see cref="Impact"/>, disparado de dentro do MeleeAttack para cada
+        /// alvo que foi de fato acertado.
+        /// </summary>
+        private void HitArea(WeaponDefinition weapon, Vector2 facingVector)
         {
-            Vector2 facingVector = facing == Vector2Int.zero ? Vector2.down : ((Vector2)facing).normalized;
-
             float sizeAlongFacing = weapon.ReachTiles * tileSize;
             float sizeAcross = weapon.WidthTiles * tileSize;
 
@@ -211,10 +309,7 @@ namespace ProceduralHappy.Player
 
             // o martelo atordoa e a espada arremessa; a arma carrega os dois números
             var impact = new MeleeAttack.Impact(weapon.StunSeconds, weapon.KnockbackForce);
-            MeleeAttack.HitBox(center, boxSize, angle, weapon.Damage, gameObject, impact);
-
-            var flashColor = new Color(weapon.Tint.r, weapon.Tint.g, weapon.Tint.b, 0.55f);
-            AttackFlash.Spawn(center, boxSize, angle, flashColor, flashDuration);
+            MeleeAttack.HitBox(center, boxSize, angle, weapon.Damage, gameObject, impact, weapon.Tint);
         }
     }
 }

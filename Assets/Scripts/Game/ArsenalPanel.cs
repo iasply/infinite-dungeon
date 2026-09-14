@@ -29,7 +29,7 @@ namespace ProceduralHappy.Game
         private const float Padding = 14f;
         private const float ColumnGap = 16f;
         private const float HeaderHeight = 30f;
-        private const float HintHeight = 22f;
+        private const float HintHeight = 42f; // duas linhas: a instrução e o set atual
         private const float SectionHeight = 22f;
         private const float FooterHeight = 42f;
 
@@ -252,7 +252,11 @@ namespace ProceduralHappy.Game
             header.text = "ARSENAL";
             header.color = Color.white;
 
-            hint.text = "clique no que você tem para levar — uma arma de cada tipo e uma armadura";
+            // O que ele VAI levar de fato, incluindo os espaços deixados vazios. Antes a
+            // dica era um texto fixo e o painel não dizia em lugar nenhum o que sairia
+            // daqui — a única pista era o "LEVANDO" espalhado pelas linhas.
+            hint.text = "clique para levar · clique no que está levando para deixar o espaço vazio" +
+                        $"\n{DescribeLoadout()}";
             hint.color = new Color(1f, 1f, 1f, 0.55f);
 
             foreach (Row row in rows)
@@ -274,6 +278,28 @@ namespace ProceduralHappy.Game
                 row.Mark.color = row.Tint;
             }
         }
+
+        /// <summary>Uma linha com o set inteiro, para o jogador conferir sem ler as 12 linhas.</summary>
+        private static string DescribeLoadout()
+        {
+            var parts = new List<string>();
+
+            foreach (WeaponKind kind in (WeaponKind[])Enum.GetValues(typeof(WeaponKind)))
+            {
+                WeaponDefinition carried = WeaponLoadout.ForBattle(kind);
+                parts.Add(carried != null ? carried.DisplayName : $"{KindName(kind)}: vazio");
+            }
+
+            parts.Add(ArmorVault.Chosen.DisplayName);
+            return "levando:  " + string.Join("   ·   ", parts);
+        }
+
+        private static string KindName(WeaponKind kind) => kind switch
+        {
+            WeaponKind.Bow => "arco",
+            WeaponKind.Hammer => "martelo",
+            _ => "espada"
+        };
 
         private static string Describe(WeaponDefinition weapon)
         {

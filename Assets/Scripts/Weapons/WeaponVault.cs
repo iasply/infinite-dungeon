@@ -22,6 +22,12 @@ namespace ProceduralHappy.Weapons
         /// </summary>
         public static void EnsureStartingKit()
         {
+            if (ProceduralHappy.Game.Cheats.UnlockEverything)
+            {
+                UnlockAll();
+                return;
+            }
+
             if (Mask != 0)
             {
                 return;
@@ -112,26 +118,23 @@ namespace ProceduralHappy.Weapons
         }
 
         /// <summary>
-        /// Tira uma arma qualquer do acervo e devolve qual foi — é o preço de morrer.
-        /// Null quando não há o que perder.
-        ///
-        /// A ÚLTIMA arma nunca é tirada: zerar o acervo apagaria de uma vez tudo que o
-        /// jogador construiu, e uma derrota não pode custar isso. Com uma arma só na
-        /// estante, morrer não cobra nada.
+        /// Tira esta arma do acervo. Devolve false — e não tira nada — quando ela é a
+        /// ÚLTIMA: zerar o acervo apagaria de uma vez tudo que o jogador construiu, e uma
+        /// derrota não pode custar isso.
         /// </summary>
-        public static WeaponDefinition RemoveRandom()
+        public static bool Remove(WeaponDefinition weapon)
         {
-            List<WeaponDefinition> owned = Owned();
-            if (owned.Count <= 1)
+            if (weapon == null || !Contains(weapon) || Count <= 1)
             {
-                return null;
+                return false;
             }
 
-            WeaponDefinition lost = owned[UnityEngine.Random.Range(0, owned.Count)];
-            Mask &= ~(1 << BitFor(lost.Kind, lost.Variant));
-
-            return lost;
+            Mask &= ~(1 << BitFor(weapon.Kind, weapon.Variant));
+            return true;
         }
+
+        /// <summary>Liga todos os bits de uma vez — as 9 armas. Usado pelo Cheats.</summary>
+        public static void UnlockAll() => Mask = (1 << WeaponCatalog.Count) - 1;
 
         public static void Clear() => Mask = 0;
 

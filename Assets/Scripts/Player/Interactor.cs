@@ -101,6 +101,8 @@ namespace ProceduralHappy.Player
 
         // --- IEquipmentHolder: o que o item precisa saber do jogador -------------------
 
+        public GameObject Owner => gameObject;
+
         public WeaponDefinition WeaponOfKind(WeaponKind kind) => combat.GetWeapon(kind);
 
         public WeaponDefinition SwapWeapon(WeaponDefinition incoming) => combat.SwapWeapon(incoming);

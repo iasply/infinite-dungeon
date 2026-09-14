@@ -30,9 +30,13 @@ namespace ProceduralHappy.Game
         public static List<WeaponDefinition> Value { get; set; }
     }
 
-    /// <summary>A arma que a última derrota tirou do acervo. Null se não havia o que perder.</summary>
+    /// <summary>
+    /// O nome do que a última derrota tirou do acervo — arma ou armadura. Null quando não
+    /// havia o que perder. Guardado como texto porque é só isso que o menu mostra, e assim
+    /// os dois tipos cabem no mesmo lugar.
+    /// </summary>
     public static class LastRunLoss
     {
-        public static WeaponDefinition Value { get; set; }
+        public static string Value { get; set; }
     }
 }

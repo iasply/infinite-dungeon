@@ -21,10 +21,34 @@ namespace ProceduralHappy.Gear
         /// </summary>
         public static void EnsureStartingKit()
         {
+            if (ProceduralHappy.Game.Cheats.UnlockEverything)
+            {
+                UnlockAll();
+                return;
+            }
+
             if (Mask == 0)
             {
                 Store(ArmorCatalog.Get(ArmorCatalog.Starting));
             }
+        }
+
+        /// <summary>Liga todos os bits de uma vez — as 3 armaduras. Usado pelo Cheats.</summary>
+        public static void UnlockAll() => Mask = (1 << ArmorCatalog.Count) - 1;
+
+        /// <summary>
+        /// Tira esta armadura do acervo. Recusa quando é a última, pelo mesmo motivo das
+        /// armas — e porque entrar numa fase sem armadura não é um estado que exista.
+        /// </summary>
+        public static bool Remove(ArmorDefinition armor)
+        {
+            if (armor == null || !Contains(armor) || Count <= 1)
+            {
+                return false;
+            }
+
+            Mask &= ~(1 << (int)armor.Class);
+            return true;
         }
 
         public static bool Contains(ArmorClass armorClass) => (Mask & (1 << (int)armorClass)) != 0;

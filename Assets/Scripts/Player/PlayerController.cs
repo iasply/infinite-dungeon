@@ -15,12 +15,28 @@ namespace ProceduralHappy.Player
         [SerializeField] private float radius = CharacterBody.Radius;
         [SerializeField] private Color color = new Color(0.2f, 0.55f, 0.95f);
 
+        [Header("Dash (espaço)")]
+        [SerializeField] private float dashSpeed = 19f;
+        [SerializeField] private float dashDuration = 0.15f;
+        [SerializeField] private float dashCooldown = 0.35f;
+        [SerializeField] private float dashStaminaCost = 25f;
+
         private Rigidbody2D rb;
         private Armor armor;
+        private Stamina stamina;
+        private SpriteRenderer sprite;
         private Vector2 moveInput;
+
+        private Vector2 dashDirection;
+        private float dashRemaining;
+        private float dashCooldownRemaining;
+        private float trailTimer;
 
         /// <summary>Última direção cardeal de movimento — usada pelos ataques corpo a corpo.</summary>
         public Vector2Int FacingDirection { get; private set; } = Vector2Int.down;
+
+        /// <summary>True enquanto o impulso do dash está mandando no corpo.</summary>
+        public bool IsDashing => dashRemaining > 0f;
 
         private void Awake()
         {
@@ -31,24 +47,91 @@ namespace ProceduralHappy.Player
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
             armor = GetComponent<Armor>();
+            stamina = GetComponent<Stamina>();
 
             var col = GetComponent<CircleCollider2D>();
             col.radius = radius;
 
-            var sr = GetComponent<SpriteRenderer>();
-            if (sr == null)
+            sprite = GetComponent<SpriteRenderer>();
+            if (sprite == null)
             {
-                sr = gameObject.AddComponent<SpriteRenderer>();
+                sprite = gameObject.AddComponent<SpriteRenderer>();
             }
-            sr.sprite = CreateCircleSprite();
-            sr.color = color;
-            sr.sortingOrder = 2;
+            sprite.sprite = CreateCircleSprite();
+            sprite.color = color;
+            sprite.sortingOrder = 2;
         }
 
         private void Update()
         {
             moveInput = ReadMoveInput();
             UpdateFacing();
+            HandleDash();
+        }
+
+        /// <summary>
+        /// Dash no espaço, na direção que as teclas estão apontando AGORA.
+        ///
+        /// A direção sai do mesmo <see cref="moveInput"/> do andar, e é isso que resolve os
+        /// dois casos de uma vez: teclas opostas já se cancelam lá (W+S vira zero, e sem
+        /// direção não há dash), e duas teclas que não se opõem somam numa diagonal.
+        ///
+        /// Custa estamina, então ele disputa com o ataque a mesma barra: fugir de um golpe
+        /// é deixar de dar um. Sem esse custo o dash seria só uma forma melhor de andar.
+        /// </summary>
+        private void HandleDash()
+        {
+            dashCooldownRemaining -= Time.deltaTime;
+
+            if (IsDashing)
+            {
+                dashRemaining -= Time.deltaTime;
+                LeaveTrail();
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame || dashCooldownRemaining > 0f)
+            {
+                return;
+            }
+
+            // Sem tecla nenhuma, o dash sai para onde o personagem está virado — parado e
+            // sem reação, o espaço pareceria uma tecla quebrada.
+            Vector2 direction = moveInput != Vector2.zero
+                ? moveInput
+                : ((Vector2)FacingDirection).normalized;
+
+            if (direction == Vector2.zero || stamina == null || !stamina.TrySpend(dashStaminaCost))
+            {
+                return;
+            }
+
+            dashDirection = direction;
+            dashRemaining = dashDuration;
+            dashCooldownRemaining = dashCooldown;
+            trailTimer = 0f;
+
+            FacingDirection = ToEightWay(direction);
+        }
+
+        /// <summary>
+        /// Rastro de cópias esmaecendo atrás do personagem. Num dash de 0,15s o corpo só
+        /// aparece deslocado no quadro seguinte; sem o rastro, o movimento lê como um
+        /// teletransporte em vez de um impulso.
+        /// </summary>
+        private void LeaveTrail()
+        {
+            const float interval = 0.03f;
+
+            trailTimer -= Time.deltaTime;
+            if (trailTimer > 0f)
+            {
+                return;
+            }
+
+            trailTimer = interval;
+            Afterimage.Spawn(sprite, 0.22f, 0.45f);
         }
 
         private void UpdateFacing()
@@ -126,8 +209,17 @@ namespace ProceduralHappy.Player
         {
             // Armadura pesada anda menos. Lido aqui e nao guardado: trocar de armadura
             // muda a velocidade no frame seguinte, sem evento nenhum.
-            float speed = moveSpeed * (armor != null ? armor.MoveSpeedMultiplier : 1f);
-            rb.linearVelocity = moveInput * speed;
+            float armorFactor = armor != null ? armor.MoveSpeedMultiplier : 1f;
+
+            if (IsDashing)
+            {
+                // O dash ignora o que as teclas dizem agora: você se comprometeu com uma
+                // direção ao apertar espaço. Soltar a tecla no meio não freia o impulso.
+                rb.linearVelocity = dashDirection * (dashSpeed * armorFactor);
+                return;
+            }
+
+            rb.linearVelocity = moveInput * (moveSpeed * armorFactor);
         }
 
         private Sprite CreateCircleSprite()

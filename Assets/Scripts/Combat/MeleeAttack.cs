@@ -29,7 +29,7 @@ namespace ProceduralHappy.Combat
         }
 
         public static void HitBox(Vector2 center, Vector2 size, float angle, float damage,
-            GameObject attacker, Impact impact = default)
+            GameObject attacker, Impact impact = default, Color tint = default)
         {
             Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, angle);
             foreach (Collider2D hit in hits)
@@ -44,8 +44,19 @@ namespace ProceduralHappy.Combat
                     continue;
                 }
 
+                // O ponto de contato, e não o centro da caixa: com o martelo, que cobre
+                // 3x3 tiles, o centro fica longe de quem foi acertado e o estouro apareceria
+                // no vazio.
+                Vector2 contact = hit.ClosestPoint(center);
+
                 health.TakeDamage(damage);
                 ApplyImpact(hit, attacker, impact);
+
+                Combat.Impact.Play(contact, hit.gameObject, tint, damage);
+
+                // IsDead é lido DEPOIS do dano: é o próprio alvo que sabe se aquele golpe o
+                // matou. O GameObject só é destruído no fim do quadro, então ele ainda responde.
+                Adrenaline.CreditDamage(attacker, damage, health.IsDead);
             }
         }
 

@@ -16,11 +16,7 @@ namespace ProceduralHappy.Enemy
 
         public void Execute(in EnemyAttackContext context, WeaponDefinition weapon)
         {
-            EnemyAttackHelper.HitTowardsPlayer(context,
-                weapon.ReachTiles * context.TileSize,
-                weapon.WidthTiles * context.TileSize,
-                weapon.Damage,
-                weapon.Tint);
+            EnemyAttackHelper.HitTowardsPlayer(context, weapon, context.Runner);
         }
     }
 }

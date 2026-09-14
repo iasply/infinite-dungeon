@@ -76,6 +76,43 @@ namespace ProceduralHappy.Room
         }
 
         /// <summary>
+        /// Onde é seguro COLOCAR alguma coisa numa sala já decorada. Três condições, e as
+        /// três importam:
+        ///
+        ///   1. a célula é CHÃO — não parede, não buraco, não porta;
+        ///   2. ela é alcançável a pé (<paramref name="reachable"/>), porque o decorador
+        ///      cria bolsões de chão legítimo que ninguém consegue pisar;
+        ///   3. está fora de <paramref name="excluded"/> — a zona de respiro da porta.
+        ///
+        /// É a mesma pergunta para o inimigo e para o baú, então a resposta é uma só: um
+        /// inimigo numa bolha fechada trancaria as portas para sempre, e um baú numa bolha
+        /// fechada seria uma provocação. Duas cópias disso acabariam divergindo.
+        /// </summary>
+        public static List<Vector2Int> PlaceableCells(int[] tiles, bool[] reachable, RectInt? excluded)
+        {
+            var cells = new List<Vector2Int>();
+
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                if (tiles[i] != (int)RoomTile.Floor || !reachable[i])
+                {
+                    continue;
+                }
+
+                var cell = new Vector2Int(i % RoomPreset.Width, i / RoomPreset.Width);
+
+                if (excluded.HasValue && excluded.Value.Contains(cell))
+                {
+                    continue;
+                }
+
+                cells.Add(cell);
+            }
+
+            return cells;
+        }
+
+        /// <summary>
         /// Células que um personagem alcança a pé a partir de <paramref name="start"/>.
         /// Parede e buraco bloqueiam.
         /// </summary>

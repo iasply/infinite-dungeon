@@ -14,6 +14,9 @@ namespace ProceduralHappy.Combat
         private float damage;
         private GameObject attacker;
 
+        /// <summary>Cor do projétil, reaproveitada pelo estouro do impacto.</summary>
+        private Color tint;
+
         public static void Spawn(Vector3 position, Vector2 direction, float speed, float lifetime,
             float damage, GameObject attacker, Color color, float radius = 0.15f)
         {
@@ -33,14 +36,15 @@ namespace ProceduralHappy.Combat
             col.isTrigger = true;
             col.radius = radius;
 
-            go.AddComponent<Projectile>().Init(lifetime, damage, attacker);
+            go.AddComponent<Projectile>().Init(lifetime, damage, attacker, color);
         }
 
-        public void Init(float lifetimeSeconds, float damageAmount, GameObject shooter)
+        public void Init(float lifetimeSeconds, float damageAmount, GameObject shooter, Color color)
         {
             lifetime = lifetimeSeconds;
             damage = damageAmount;
             attacker = shooter;
+            tint = color;
         }
 
         private void Update()
@@ -62,6 +66,14 @@ namespace ProceduralHappy.Combat
             if (other.TryGetComponent(out Health health))
             {
                 health.TakeDamage(damage);
+
+                // A flecha some no mesmo quadro em que acerta; sem um estouro no lugar, o
+                // acerto e o fim do voo ficam indistinguíveis de ela ter simplesmente
+                // expirado no ar.
+                Impact.Play(transform.position, other.gameObject, tint, damage);
+
+                Adrenaline.CreditDamage(attacker, damage, health.IsDead);
+
                 Destroy(gameObject);
                 return;
             }

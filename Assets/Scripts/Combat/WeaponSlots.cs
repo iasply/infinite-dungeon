@@ -25,6 +25,8 @@ namespace ProceduralHappy.Combat
         private static readonly Color SelectedBackground = new Color(1f, 1f, 1f, 0.16f);
         private static readonly Color IdleBackground = new Color(0f, 0f, 0f, 0.45f);
         private static readonly Color IdleText = new Color(1f, 1f, 1f, 0.5f);
+        private static readonly Color EmptyText = new Color(1f, 1f, 1f, 0.3f);
+        private static readonly Color EmptySwatch = new Color(1f, 1f, 1f, 0.12f);
 
         private IWeaponHolder holder;
         private bool subscribed;
@@ -187,22 +189,35 @@ namespace ProceduralHappy.Combat
             }
 
             IReadOnlyList<WeaponDefinition> loadout = holder.Loadout;
-            WeaponDefinition current = holder.CurrentWeapon;
+
+            // Comparado por ESPAÇO, e não pela arma: dois espaços vazios são ambos null e
+            // sairiam os dois marcados como selecionados.
+            int selectedSlot = (int)holder.CurrentKind;
 
             for (int i = 0; i < rows.Count && i < loadout.Count; i++)
             {
                 WeaponDefinition weapon = loadout[i];
-                bool selected = weapon == current;
+                bool selected = i == selectedSlot;
                 Row row = rows[i];
 
                 row.Background.color = selected ? SelectedBackground : IdleBackground;
+                row.Key.color = selected ? Color.white : IdleText;
+
+                if (weapon == null)
+                {
+                    // Espaço que o jogador deixou aberto de propósito, esperando um achado.
+                    row.Name.text = "— vazio —";
+                    row.Name.color = EmptyText;
+                    row.Swatch.color = EmptySwatch;
+                    continue;
+                }
+
                 row.Name.text = weapon.DisplayName;
 
                 // A cor da arma é a mesma do inimigo que a usava e do flash do golpe, então
                 // o quadradinho aceso já identifica o que está na mão sem ler o nome.
                 row.Swatch.color = selected ? weapon.Tint : Dim(weapon.Tint);
                 row.Name.color = selected ? weapon.Tint : IdleText;
-                row.Key.color = selected ? Color.white : IdleText;
             }
         }
 

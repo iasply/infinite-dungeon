@@ -104,11 +104,11 @@ namespace ProceduralHappy.Game
         /// <summary>O que a derrota custou — dizer qual arma sumiu evita o jogador achar que é bug.</summary>
         private void CreateLossLabel(Transform root)
         {
-            WeaponDefinition lost = LastRunLoss.Value;
+            string lost = LastRunLoss.Value;
 
-            string message = lost != null
-                ? $"Perdeu do arsenal: {lost.DisplayName}"
-                : "Você não tinha nada no arsenal para perder.";
+            string message = !string.IsNullOrEmpty(lost)
+                ? $"Perdeu: {lost}"
+                : "Não havia o que perder desta vez.";
 
             CreateLabel(root, message, 19, FontStyle.Italic, new Color(0.9f, 0.5f, 0.5f),
                 new Vector2(0f, DetailY), new Vector2(900f, 28f));

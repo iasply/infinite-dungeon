@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ProceduralHappy.Combat;
@@ -74,12 +75,79 @@ namespace ProceduralHappy.Game
             }
             else
             {
-                // Morrer custa: uma arma do acervo se perde. É o contrapeso de a vitória
-                // acrescentar — sem isso, tentar de novo nunca teria preço.
-                LastRunLoss.Value = WeaponVault.RemoveRandom();
+                // Morrer custa. É o contrapeso de a vitória acrescentar — sem isso, tentar
+                // de novo nunca teria preço.
+                LastRunLoss.Value = LoseOneCarriedItem();
             }
 
             StartCoroutine(ReturnToMenu());
+        }
+
+        /// <summary>
+        /// Tira UM dos itens que foram LEVADOS para esta fase — nunca algo que ficou
+        /// guardado em casa. Só se arrisca o que se leva, e é isso que dá sentido a montar
+        /// o set no arsenal: levar a arma boa passa a ser uma aposta, não uma escolha óbvia.
+        ///
+        /// Devolve o nome do que se perdeu, ou null quando não havia o que perder. Os
+        /// cofres recusam tirar o último item de cada tipo, então o jogador nunca sai daqui
+        /// sem arma ou sem armadura.
+        /// </summary>
+        private string LoseOneCarriedItem()
+        {
+            if (level.Player == null)
+            {
+                return null;
+            }
+
+            var weapons = new List<WeaponDefinition>();
+            if (level.Player.TryGetComponent(out IWeaponHolder holder))
+            {
+                foreach (WeaponDefinition weapon in holder.Loadout)
+                {
+                    // Espaços que o jogador deixou vazios não entram: não se perde o que
+                    // não se levou.
+                    if (weapon != null)
+                    {
+                        weapons.Add(weapon);
+                    }
+                }
+            }
+
+            ArmorDefinition armor = level.Player.TryGetComponent(out Armor worn) ? worn.Current : null;
+
+            // Uma entrada por item levado; a armadura é a última. Sorteados sem repetição,
+            // porque uma remoção pode ser recusada (item que virou o último do acervo) e aí
+            // a vez tem que passar para outro item, não voltar para o mesmo.
+            int total = weapons.Count + (armor != null ? 1 : 0);
+            var order = new List<int>(total);
+
+            for (int i = 0; i < total; i++)
+            {
+                order.Add(i);
+            }
+
+            for (int i = order.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (order[i], order[j]) = (order[j], order[i]);
+            }
+
+            foreach (int index in order)
+            {
+                if (index < weapons.Count)
+                {
+                    if (WeaponVault.Remove(weapons[index]))
+                    {
+                        return weapons[index].DisplayName;
+                    }
+                }
+                else if (ArmorVault.Remove(armor))
+                {
+                    return armor.DisplayName;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>

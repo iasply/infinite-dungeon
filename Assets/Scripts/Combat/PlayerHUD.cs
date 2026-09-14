@@ -25,6 +25,7 @@ namespace ProceduralHappy.Combat
         [SerializeField] private float barSpacing = 6f;
         [SerializeField] private Color healthColor = new Color(0.8f, 0.15f, 0.15f);
         [SerializeField] private Color staminaColor = new Color(0.2f, 0.65f, 0.85f);
+        [SerializeField] private Color adrenalineColor = new Color(0.95f, 0.78f, 0.2f);
         [SerializeField] private Color backgroundColor = new Color(0f, 0f, 0f, 0.5f);
 
         [Header("Itens do jogador (canto esquerdo)")]
@@ -46,6 +47,7 @@ namespace ProceduralHappy.Combat
 
             BindBar(canvas, "HealthBar", 0, healthColor, GetComponent<Health>());
             BindBar(canvas, "StaminaBar", 1, staminaColor, GetComponent<Stamina>());
+            BindBar(canvas, "AdrenalineBar", 2, adrenalineColor, GetComponent<Adrenaline>());
             BindWeaponSlots(canvas);
             BindArmorLabel(canvas);
             BindInteractionPrompt(canvas);
@@ -63,6 +65,11 @@ namespace ProceduralHappy.Combat
 
         private void BindBar(Transform canvas, string name, int order, Color color, IResource resource)
         {
+            if (resource == null)
+            {
+                return;
+            }
+
             var position = new Vector2(margin.x, margin.y - order * (barSize.y + barSpacing));
             ResourceBar bar = ResourceBar.Create(canvas, name, barSize, position, color, backgroundColor);
             bar.Bind(resource);
@@ -115,7 +122,8 @@ namespace ProceduralHappy.Combat
             prompt.Bind(probe);
         }
 
-        private float SlotsTop() => margin.y - 2 * (barSize.y + barSpacing) - slotsGap;
+        /// <summary>Três barras agora: vida, estamina e adrenalina.</summary>
+        private float SlotsTop() => margin.y - 3 * (barSize.y + barSpacing) - slotsGap;
 
         /// <summary>Quantas armas o jogador carrega — uma por forma.</summary>
         private static int slotCount => System.Enum.GetValues(typeof(WeaponKind)).Length;
