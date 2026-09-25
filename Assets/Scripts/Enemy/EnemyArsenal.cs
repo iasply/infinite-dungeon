@@ -77,5 +77,20 @@ namespace ProceduralHappy.Enemy
 
             return baseSpeed * variantFactor;
         }
+
+        /// <summary>
+        /// Quantos impulsos seguidos a arrancada dele dá.
+        ///
+        /// O martelo dá DOIS. Ele é o mais lento a andar (1,5 contra 2,8 da espada) e o que
+        /// mais precisa estar colado para valer alguma coisa — um golpe de 2 blocos a cada
+        /// 2,25s não acontece nunca contra quem recua. Um impulso só o deixava na cara do
+        /// jogador, que simplesmente andava de lado; o segundo é o que fecha de novo depois
+        /// da esquiva, e é o que faz o martelo assustar.
+        ///
+        /// A conta fica aqui pelo mesmo motivo do <see cref="ChaseSpeed"/>: é jeito de
+        /// inimigo, não propriedade da arma. O jogador com martelo continua com um dash só.
+        /// </summary>
+        public static int LungeBursts(WeaponDefinition weapon) =>
+            weapon.Kind == WeaponKind.Hammer ? 2 : 1;
     }
 }

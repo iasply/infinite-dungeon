@@ -79,7 +79,11 @@ namespace ProceduralHappy.Weapons
                     reachTiles: 0f,
                     widthTiles: 0f,
                     engageRangeTiles: 0f, // usa o alcance de detecção
-                    projectileSpeed: 10f * scale.projectileSpeed,
+                    // 12 e não 10: +20% em toda flecha do jogo. Como a base é uma só, o
+                    // aumento vale igual para as três variações E para o inimigo, que puxa
+                    // daqui com o multiplicador dele — o arco fica mais rápido dos dois
+                    // lados, sem ninguém ganhar a mudança sozinho.
+                    projectileSpeed: 12f * scale.projectileSpeed,
                     projectileLifetime: 2f,
                     tint: Shade(new Color(0.55f, 0.25f, 0.85f), variant)),
 

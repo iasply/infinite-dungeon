@@ -492,6 +492,10 @@ namespace ProceduralHappy.Room
             go.AddComponent<EnemyMarker>();
             go.AddComponent<Stagger>();
 
+            // Depois do Stagger e do SpriteRenderer de propósito: a arrancada procura os
+            // dois no Awake dela, e o Awake roda no instante do AddComponent.
+            go.AddComponent<EnemyLunge>();
+
             // Mesma barra do jogador, mas enchendo mais rápido e começando num ponto
             // sorteado: se todos partissem de zero, as habilidades da sala sairiam todas
             // no mesmo instante.

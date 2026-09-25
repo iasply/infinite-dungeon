@@ -20,7 +20,8 @@ namespace ProceduralHappy.Enemy
         [SerializeField] private float tileSize = 1f;
 
         [Header("Detecção (usada por quem ataca de longe)")]
-        [SerializeField] private float detectionRange = 6f;
+        [Tooltip("Em blocos. Quem atira enxerga (e atira) até aqui, ou até onde a flecha dele alcança — o que for menor.")]
+        [SerializeField] private float detectionRange = 13f;
 
         private static readonly BoxHitStrategy BoxHit = new BoxHitStrategy();
         private static readonly ProjectileStrategy Ranged = new ProjectileStrategy();
@@ -32,6 +33,7 @@ namespace ProceduralHappy.Enemy
         private Armor armor;
         private Stagger stagger;
         private Adrenaline adrenaline;
+        private EnemyLunge lunge;
         private float cooldownTimer;
         private Vector2 moveDirection;
 
@@ -70,6 +72,7 @@ namespace ProceduralHappy.Enemy
             armor = GetComponent<Armor>();
             stagger = GetComponent<Stagger>();
             adrenaline = GetComponent<Adrenaline>();
+            lunge = GetComponent<EnemyLunge>();
 
             if (weapon == null)
             {
@@ -84,6 +87,14 @@ namespace ProceduralHappy.Enemy
 
             // o inimigo é filho do RoomRuntime, que é quem monta o mapa de custo da sala
             pathfinder = GetComponentInParent<RoomPathfinder>();
+
+            // Aqui e não no Awake: a arma só é entregue DEPOIS do AddComponent, e é ela que
+            // diz quantos impulsos a arrancada dele dá.
+            if (lunge != null)
+            {
+                lunge.Target = player;
+                lunge.Bursts = EnemyArsenal.LungeBursts(weapon);
+            }
         }
 
         private void Update()
@@ -102,6 +113,16 @@ namespace ProceduralHappy.Enemy
             float engageRange = strategy.GetEngageRange(weapon, tileSize, detectionRange);
 
             moveDirection = DecideMovement(strategy, distance, engageRange);
+
+            // Arrancada em andamento (o aviso ou o impulso): o corpo é dela e o golpe
+            // espera. Um ataque saindo no meio do impulso seria a investida do martelo, que
+            // é outra coisa — esta aqui só encurta a distância, quem machuca é o golpe que
+            // vem depois de ela terminar.
+            if (lunge != null && lunge.IsBusy)
+            {
+                moveDirection = Vector2.zero;
+                return;
+            }
 
             cooldownTimer -= Time.deltaTime;
             if (cooldownTimer > 0f || distance > engageRange)
@@ -139,7 +160,21 @@ namespace ProceduralHappy.Enemy
                 return -DirectionToPlayer();
             }
 
-            return strategy.ChasesPlayer && distance > engageRange ? ChaseDirection() : Vector2.zero;
+            if (!strategy.ChasesPlayer || distance <= engageRange)
+            {
+                return Vector2.zero;
+            }
+
+            // Só quem bate de perto arranca, e só aqui: ele já decidiu ir atrás do jogador
+            // e está longe demais para acertá-lo. Quem atira não precisa disso — a arma
+            // dele já alcança a sala inteira, e fechar a distância seria jogar contra a
+            // própria arma. Se é a hora ou não, quem decide é o componente.
+            if (lunge != null && !weapon.IsRanged)
+            {
+                lunge.TryStart(DirectionToPlayer(), distance, tileSize);
+            }
+
+            return ChaseDirection();
         }
 
         /// <summary>
@@ -169,6 +204,11 @@ namespace ProceduralHappy.Enemy
             if (stagger != null && stagger.IsStaggered)
             {
                 return; // quem manda na velocidade agora é o Stagger
+            }
+
+            if (lunge != null && lunge.IsBusy)
+            {
+                return; // ...e agora é a arrancada
             }
 
             float speed = chaseSpeed * (armor != null ? armor.MoveSpeedMultiplier : 1f);

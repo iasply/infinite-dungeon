@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using ProceduralHappy.Combat;
 using ProceduralHappy.Weapons;
@@ -5,50 +6,77 @@ using ProceduralHappy.Weapons;
 namespace ProceduralHappy.Abilities
 {
     /// <summary>
-    /// ARCO — Saraivada. Um leque largo de flechas de uma vez, cobrindo quase tudo que
-    /// está à frente.
+    /// ARCO — Rajada. Uma enxurrada de flechas em linha reta, todas na direção apontada,
+    /// disparadas uma atrás da outra.
     ///
-    /// O arco é a arma que acerta um alvo de longe e sofre quando vários vêm juntos: é
-    /// uma flecha a cada 1,2s contra três inimigos avançando. A saraivada responde
-    /// exatamente a isso — troca a precisão de um tiro por cobertura, e o que ela resolve
-    /// é ser cercado à distância.
+    /// O arco é a arma que acerta um alvo de longe e sofre quando vários vêm juntos: é uma
+    /// flecha a cada 1,2s contra três inimigos avançando. A rajada responde a isso abrindo
+    /// um corredor — como a flecha some no primeiro corpo que encontra, a fila de tiros vai
+    /// derrubando quem estiver enfileirado naquela direção, e quem estiver sozinho na mira
+    /// leva a rajada inteira.
+    ///
+    /// Antes era um leque de 150°, e era o golpe errado para a arma: cobria tudo em volta,
+    /// que é justamente o que o arco NÃO deveria resolver, e cada flecha ia para um lado
+    /// diferente do que o jogador estava mirando. A linha reta devolve a mira ao jogador —
+    /// ela erra inteira se ele apontar mal.
     /// </summary>
     public class ArrowVolleyAbility : ISpecialAbility
     {
-        private const int ArrowCount = 11;
-        private const float SpreadDegrees = 150f;
-        private const float DamageMultiplier = 0.55f;
-        private const float SpeedMultiplier = 1.15f;
+        private const int ArrowCount = 9;
 
-        public string DisplayName => "Saraivada";
+        /// <summary>
+        /// Espaço entre um disparo e o seguinte. Curto o bastante para soar como uma coisa
+        /// só, longo o bastante para as flechas saírem separadas no ar em vez de virarem um
+        /// borrão — é esse intervalo que faz a rajada parecer uma onda andando.
+        /// </summary>
+        private const float ShotInterval = 0.055f;
+
+        private const float DamageMultiplier = 0.4f;
+        private const float SpeedMultiplier = 1.25f;
+
+        public string DisplayName => "Rajada";
 
         public void Execute(in AbilityContext context)
         {
-            WeaponDefinition weapon = context.Weapon;
+            // A direção é travada AQUI, no disparo, e não lida a cada flecha: a rajada é
+            // uma linha reta, e deixá-la seguir o mouse durante o meio segundo de tiro a
+            // transformaria num varredor — o leque que acabou de sair daqui.
+            context.Runner.StartCoroutine(Fire(context.User, context.Aim, context.TileSize,
+                context.Weapon));
+        }
 
-            // Cada flecha dói menos que uma comum, mas são 11: quem está na frente de tudo
-            // leva várias e quem está na borda do leque leva uma. É a distribuição que
-            // separa a saraivada de "um tiro muito forte".
+        private static IEnumerator Fire(GameObject user, Vector2 direction, float tileSize,
+            WeaponDefinition weapon)
+        {
+            // Cada flecha dói menos que uma comum, mas são nove e todas na mesma linha:
+            // contra um alvo parado a soma é bem maior que um tiro normal, e contra nada é
+            // a barra de adrenalina inteira jogada fora. É esse o trato.
             float damage = weapon.Damage * DamageMultiplier;
             float speed = weapon.ProjectileSpeed * SpeedMultiplier;
-
-            float baseAngle = Mathf.Atan2(context.Aim.y, context.Aim.x) * Mathf.Rad2Deg;
-            float step = SpreadDegrees / (ArrowCount - 1);
+            float offset = tileSize * 0.6f;
 
             for (int i = 0; i < ArrowCount; i++)
             {
-                float angle = (baseAngle - SpreadDegrees * 0.5f + step * i) * Mathf.Deg2Rad;
-                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                // O dono pode ter morrido no meio da rajada — e aí ela morre junto, como a
+                // investida do martelo. A corrotina roda nele, mas o objeto ainda responde
+                // por um quadro depois do Destroy.
+                if (user == null)
+                {
+                    yield break;
+                }
 
-                Vector3 spawn = (Vector3)context.Position + (Vector3)(direction * (context.TileSize * 0.6f));
+                Vector3 spawn = user.transform.position + (Vector3)(direction * offset);
 
                 Projectile.Spawn(spawn, direction, speed, weapon.ProjectileLifetime,
-                    damage, context.User, weapon.Tint);
-            }
+                    damage, user, weapon.Tint);
 
-            // O estouro no ponto de partida dá o "estalo" do disparo; sem ele, onze
-            // flechas simplesmente aparecem no ar.
-            Impact.Play(context.Position, null, weapon.Tint, weapon.Damage);
+                // Um estouro pequeno por disparo, na medida do dano de UMA flecha: é o
+                // coice do arco. Com a força da rajada inteira a câmera tremeria nove
+                // vezes seguidas e o tiro viraria um terremoto.
+                Impact.Play(spawn, null, weapon.Tint, damage);
+
+                yield return new WaitForSeconds(ShotInterval);
+            }
         }
     }
 }
