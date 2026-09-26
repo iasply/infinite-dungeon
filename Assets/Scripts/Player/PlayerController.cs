@@ -66,8 +66,13 @@ namespace ProceduralHappy.Player
             {
                 sprite = gameObject.AddComponent<SpriteRenderer>();
             }
-            sprite.sprite = CombatSprites.ShadedCircle;
-            sprite.color = color;
+            // Sprite de verdade (Assets/Resources/Characters/player.png) em vez da forma
+            // procedural: a cor já vem pintada na textura, então o SpriteRenderer fica
+            // branco — mesma convenção dos tiles (ver TileSprites). O "color" do inspector
+            // segue existindo só pra tingir o triângulo de mira, que continua procedural.
+            Sprite playerSprite = Resources.Load<Sprite>("Characters/player");
+            sprite.sprite = playerSprite != null ? playerSprite : CombatSprites.ShadedCircle;
+            sprite.color = playerSprite != null ? Color.white : color;
             sprite.sortingOrder = 2;
 
             aimMarker = CreateAimMarker();
