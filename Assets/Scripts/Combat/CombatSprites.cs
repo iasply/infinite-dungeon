@@ -18,6 +18,7 @@ namespace ProceduralHappy.Combat
         private static Sprite triangle;
         private static Sprite hexagon;
         private static Sprite ring;
+        private static Sprite halfMoon;
 
         private static Sprite shadedCircle;
         private static Sprite shadedDiamond;
@@ -30,6 +31,9 @@ namespace ProceduralHappy.Combat
         public static Sprite Triangle => triangle != null ? triangle : (triangle = Build(24, InsideTriangle, shaded: false));
         public static Sprite Hexagon => hexagon != null ? hexagon : (hexagon = Build(24, InsideHexagon, shaded: false));
         public static Sprite Ring => ring != null ? ring : (ring = Build(24, InsideRing, shaded: false));
+
+        /// <summary>Meia lua — metade de um círculo, "abrindo" pra cima. É o corte da espada.</summary>
+        public static Sprite HalfMoon => halfMoon != null ? halfMoon : (halfMoon = Build(32, InsideHalfMoon, shaded: false));
 
         /// <summary>
         /// Formas usadas pelo corpo de jogador/inimigo — o gradiente é o que faz não lerem
@@ -88,6 +92,9 @@ namespace ProceduralHappy.Combat
 
         /// <summary>Anel: dentro do círculo externo e fora do interno — a moldura da armadura.</summary>
         private static bool InsideRing(Vector2 p, float r) => p.magnitude <= r && p.magnitude >= r * 0.55f;
+
+        /// <summary>Metade de cima de um círculo — "up" é o centro do corte.</summary>
+        private static bool InsideHalfMoon(Vector2 p, float r) => p.magnitude <= r && p.y >= 0f;
 
         private static Sprite Build(int size, System.Func<Vector2, float, bool> mask, bool shaded)
         {

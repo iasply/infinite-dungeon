@@ -14,13 +14,17 @@ namespace ProceduralHappy.Abilities
     {
         private static readonly ISpecialAbility HunterRain = new HunterRainAbility();
         private static readonly ISpecialAbility ColossusShockwave = new ColossusShockwaveAbility();
-        private static readonly ISpecialAbility DuelistLunge = new DuelistLungeAbility();
+
+        // O Rodopio era a especial comum da espada; virou exclusiva do Duelista quando o
+        // corte comum passou a ser em meia lua (ver SwordDashAbility, a nova especial
+        // compartilhada) — cobrir "os lados" deixou de ser a lacuna que só ele resolvia.
+        private static readonly ISpecialAbility DuelistWhirlwind = new WhirlwindAbility();
 
         private static ISpecialAbility ExtraFor(WeaponKind kind) => kind switch
         {
             WeaponKind.Bow => HunterRain,
             WeaponKind.Hammer => ColossusShockwave,
-            _ => DuelistLunge
+            _ => DuelistWhirlwind
         };
 
         /// <summary>

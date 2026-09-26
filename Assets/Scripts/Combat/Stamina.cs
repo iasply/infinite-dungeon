@@ -18,6 +18,13 @@ namespace ProceduralHappy.Combat
 
         public event Action<float, float> Changed;
 
+        /// <summary>
+        /// Disparado quando <see cref="TrySpend"/> falha por falta de estamina, com o quanto
+        /// faltou. É o gancho pro alerta visual da HUD — sem isto, um clique negado não
+        /// tinha retorno nenhum além de simplesmente não acontecer.
+        /// </summary>
+        public event Action<float> Denied;
+
         private Armor armor;
 
         private void Awake()
@@ -43,6 +50,7 @@ namespace ProceduralHappy.Combat
         {
             if (Current < amount)
             {
+                Denied?.Invoke(amount - Current);
                 return false;
             }
 

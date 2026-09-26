@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 using ProceduralHappy.UI;
 using ProceduralHappy.Gear;
 using ProceduralHappy.Weapons;
@@ -7,9 +8,10 @@ using ProceduralHappy.Weapons;
 namespace ProceduralHappy.Combat
 {
     /// <summary>
-    /// HUD do jogador: barras de vida e estamina e o nome da arma no canto superior
-    /// esquerdo, e a ficha do item quando há uma arma no chão ao alcance. Cria o Canvas e
-    /// tudo mais em runtime — não depende de nenhuma UI pré-montada.
+    /// HUD do jogador: barras de vida, estamina e adrenalina (com rótulo e prévia de custo),
+    /// arsenal e armadura no canto superior esquerdo, e a ficha do item quando há uma arma
+    /// no chão ao alcance. Cria o Canvas e tudo mais em runtime — não depende de nenhuma UI
+    /// pré-montada.
     ///
     /// Aqui só acontece a montagem e a ligação (recurso -> barra, arma -> rótulo). A
     /// atualização é toda orientada a eventos, cada view escutando a sua fonte. Por isso
@@ -37,6 +39,13 @@ namespace ProceduralHappy.Combat
         [SerializeField] private Vector2 promptSize = new Vector2(420f, 88f);
         [SerializeField] private float promptBottomMargin = 28f;
 
+        private const float ClusterPadding = 10f;
+        private const float LabelHeight = 13f;
+        private const float LabelGap = 2f;
+
+        /// <summary>Altura total de uma linha (rótulo + barra) — o que se repete 3 vezes.</summary>
+        private float RowHeight => LabelHeight + LabelGap + barSize.y;
+
         private GameObject canvasObject;
 
         // Start, e não Awake: as ligações leem o valor atual da fonte para o primeiro
@@ -45,10 +54,25 @@ namespace ProceduralHappy.Combat
         private void Start()
         {
             Transform canvas = BuildCanvas();
+            BuildClusterPanel(canvas);
 
-            BindBar(canvas, "HealthBar", 0, healthColor, GetComponent<Health>(), UITheme.HealthColor);
-            BindBar(canvas, "StaminaBar", 1, staminaColor, GetComponent<Stamina>());
-            BindBar(canvas, "AdrenalineBar", 2, adrenalineColor, GetComponent<Adrenaline>());
+            var holder = GetComponent<IWeaponHolder>();
+
+            BindBar(canvas, "HealthBar", 0, healthColor, GetComponent<Health>(), "VIDA", UITheme.HealthColor);
+
+            Stamina stamina = GetComponent<Stamina>();
+            ResourceBar staminaBar = BindBar(canvas, "StaminaBar", 1, staminaColor, stamina, "ESTAMINA",
+                pendingCost: holder != null ? () => holder.CurrentWeapon != null ? holder.CurrentWeapon.StaminaCost : 0f : (Func<float>)null);
+
+            // O alerta de "não dá" mora na própria barra: ela já sabe desenhar a prévia do
+            // custo, então piscar vermelho quando o gasto é negado é a mesma barra reagindo
+            // ao mesmo número, não um componente à parte inventando um segundo alerta.
+            if (staminaBar != null && stamina != null)
+            {
+                stamina.Denied += _ => staminaBar.FlashDenied();
+            }
+
+            BindBar(canvas, "AdrenalineBar", 2, adrenalineColor, GetComponent<Adrenaline>(), "ADRENALINA");
             BindWeaponSlots(canvas);
             BindArmorLabel(canvas);
             BindInteractionPrompt(canvas);
@@ -64,18 +88,78 @@ namespace ProceduralHappy.Combat
             }
         }
 
-        private void BindBar(Transform canvas, string name, int order, Color color, IResource resource,
-            Func<float, Color> colorForFraction = null)
+        /// <summary>
+        /// Painel atrás de todo o bloco de vida/estamina/adrenalina/arsenal/armadura — antes
+        /// cada peça flutuava sozinha sobre o jogo, sem nada que dissesse "isto aqui é UM
+        /// grupo". Criado antes das barras de propósito: sendo o primeiro filho, fica atrás
+        /// de tudo o resto no Canvas.
+        /// </summary>
+        private void BuildClusterPanel(Transform canvas)
+        {
+            float top = margin.y;
+            float bottom = SlotsTop() - WeaponSlots.HeightFor(slotCount) - 8f - ArmorLabel.Height;
+            float width = Mathf.Max(barSize.x, slotsWidth);
+            float height = top - bottom;
+
+            var go = new GameObject("HudPanel", typeof(RectTransform));
+            go.transform.SetParent(canvas, false);
+
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(width + ClusterPadding * 2f, height + ClusterPadding * 2f);
+            rect.anchoredPosition = new Vector2(margin.x - ClusterPadding, margin.y + ClusterPadding);
+
+            var image = go.AddComponent<Image>();
+            image.color = UITheme.Panel;
+            image.raycastTarget = false;
+        }
+
+        private ResourceBar BindBar(Transform canvas, string name, int order, Color color, IResource resource,
+            string label, Func<float, Color> colorForFraction = null, Func<float> pendingCost = null)
         {
             if (resource == null)
             {
-                return;
+                return null;
             }
 
-            var position = new Vector2(margin.x, margin.y - order * (barSize.y + barSpacing));
-            ResourceBar bar = ResourceBar.Create(canvas, name, barSize, position, color, backgroundColor,
-                colorForFraction);
+            // O rótulo mora ACIMA da barra, nunca em cima do preenchimento: a vida pulsa
+            // entre vermelho e âmbar, a adrenalina é amarelo claro — texto branco sobre
+            // qualquer uma dessas quase some, sombra ou não. Em cima, ele sempre está sobre
+            // o painel escuro fixo, então o contraste nunca depende da cor de baixo.
+            float rowTop = margin.y - order * (RowHeight + barSpacing);
+            var labelPosition = new Vector2(margin.x, rowTop);
+            var barPosition = new Vector2(margin.x, rowTop - LabelHeight - LabelGap);
+
+            CreateBarLabel(canvas, labelPosition, barSize.x, label);
+
+            ResourceBar bar = ResourceBar.Create(canvas, name, barSize, barPosition, color, backgroundColor,
+                colorForFraction, pendingCost);
             bar.Bind(resource);
+            return bar;
+        }
+
+        private static void CreateBarLabel(Transform canvas, Vector2 position, float width, string label)
+        {
+            var go = new GameObject("Label", typeof(RectTransform));
+            go.transform.SetParent(canvas, false);
+
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(width, LabelHeight);
+            rect.anchoredPosition = position;
+
+            var text = go.AddComponent<Text>();
+            text.font = HudLayout.Font;
+            text.text = label;
+            text.fontSize = 11;
+            text.fontStyle = FontStyle.Bold;
+            text.color = UITheme.TextPrimary;
+            text.alignment = TextAnchor.LowerLeft;
+            text.raycastTarget = false;
         }
 
         /// <summary>
@@ -125,8 +209,8 @@ namespace ProceduralHappy.Combat
             prompt.Bind(probe);
         }
 
-        /// <summary>Três barras agora: vida, estamina e adrenalina.</summary>
-        private float SlotsTop() => margin.y - 3 * (barSize.y + barSpacing) - slotsGap;
+        /// <summary>Três linhas (rótulo + barra) agora: vida, estamina e adrenalina.</summary>
+        private float SlotsTop() => margin.y - 3 * (RowHeight + barSpacing) - slotsGap;
 
         /// <summary>Quantas armas o jogador carrega — uma por forma.</summary>
         private static int slotCount => System.Enum.GetValues(typeof(WeaponKind)).Length;

@@ -6,20 +6,19 @@ using ProceduralHappy.Weapons;
 namespace ProceduralHappy.Abilities
 {
     /// <summary>
-    /// ESPADA — Rodopio. Gira em volta de si mesmo por alguns golpes, acertando os 360° e
-    /// empurrando tudo para longe.
+    /// ESPADA (só o chefe Duelista) — Rodopio. Gira em volta de si mesmo por alguns golpes,
+    /// acertando os 360° e empurrando tudo para longe.
     ///
-    /// A escolha vem da fraqueza da arma, e não da força dela. A espada é rápida, barata e
-    /// tem 3 blocos de alcance, mas só UM de largura: ela é ótima contra quem está na
-    /// frente e péssima contra quem a cercou — e como ela puxa o jogador para o meio da
-    /// briga, ser cercado é o desfecho normal de usá-la.
-    ///
-    /// O rodopio é a resposta a esse desfecho: cobre o único ângulo que a espada não cobre
-    /// e usa o arremesso que ela já tem para abrir espaço. Uma habilidade que faz o que a
-    /// arma já fazia (um golpe frontal mais forte) não mudaria nenhuma decisão.
+    /// Era a especial comum da espada; virou a exclusiva do Duelista quando o corte comum
+    /// passou a ser em meia lua (180°, ver <see cref="Combat.MeleeAttack.HitArc"/>) em vez
+    /// de uma caixa estreita de 1 bloco de largura — cobrir "os lados" deixou de ser a
+    /// lacuna óbvia que só esta habilidade resolvia. Como golpe de CHEFE, continua valendo:
+    /// um Duelista cercado que gira e empurra todo mundo pra longe é um momento à parte, não
+    /// mais um remendo pra fraqueza da arma.
     /// </summary>
     public class WhirlwindAbility : ISpecialAbility
     {
+        private const float TelegraphSeconds = 0.1f;
         private const int Spins = 3;
         private const float SpinInterval = 0.13f;
         private const float DamageMultiplier = 0.9f;
@@ -48,6 +47,15 @@ namespace ProceduralHappy.Abilities
         /// </summary>
         private static IEnumerator Spin(GameObject user, Vector2 aim, float tileSize, WeaponDefinition weapon)
         {
+            // Um giro rápido do próprio corpo antes de sair batendo — o aviso de que o
+            // chefe vai girar, não só o martelo/espada comum encostando.
+            yield return AbilityMotion.ChargeGlow(user, weapon.Tint, TelegraphSeconds);
+
+            if (user == null)
+            {
+                yield break;
+            }
+
             float reach = ReachTiles * tileSize;
             float damage = weapon.Damage * DamageMultiplier;
             var boxSize = new Vector2(WidthTiles * tileSize, reach);
@@ -67,7 +75,22 @@ namespace ProceduralHappy.Abilities
                 var impact = new MeleeAttack.Impact(0f, Knockback);
                 MeleeAttack.HitBox(center, boxSize, angle, damage, user, impact, weapon.Tint);
 
-                CameraShake.Play(0.45f);
+                bool lastSpin = i == Spins - 1;
+
+                // A última volta fecha o golpe: estouro garantido (mesmo sem acertar
+                // ninguém), câmera mais forte e um instante de congelamento — o resto do
+                // combate já usa isso pros golpes fatais, a especial do chefe merece o
+                // mesmo peso no arremate.
+                if (lastSpin)
+                {
+                    ImpactBurst.Spawn(center, weapon.Tint, 1f, big: true);
+                    HitStop.Play(0.7f);
+                    CameraShake.Play(0.8f);
+                }
+                else
+                {
+                    CameraShake.Play(0.45f);
+                }
 
                 yield return new WaitForSeconds(SpinInterval);
             }

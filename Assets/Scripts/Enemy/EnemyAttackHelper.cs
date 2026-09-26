@@ -7,10 +7,13 @@ namespace ProceduralHappy.Enemy
     /// <summary>Ações de ataque reaproveitadas pelas estratégias (golpe em caixa, projétil).</summary>
     internal static class EnemyAttackHelper
     {
+        /// <summary>Mesmo corte do jogador: meia lua inteira (180°) na frente de quem bate.</summary>
+        private const float SwordArcHalfAngle = 90f;
+
         /// <summary>
-        /// Golpe corpo a corpo do inimigo. Usa a MESMA animação do jogador — a espada
-        /// varre, o martelo desaba —, e com isso o golpe deixa de sair instantâneo também
-        /// deste lado.
+        /// Golpe corpo a corpo do inimigo. Usa a MESMA animação do jogador — a espada corta
+        /// em meia lua, o martelo desaba —, e com isso o golpe deixa de sair instantâneo
+        /// também deste lado.
         ///
         /// Isso é mais que enfeite: a preparação é o aviso. Antes, o golpe do inimigo
         /// aparecia e doía no mesmo quadro, e não havia o que ler para desviar. Agora o
@@ -20,19 +23,19 @@ namespace ProceduralHappy.Enemy
             MonoBehaviour runner)
         {
             Vector2 facing = context.DirectionToPlayer;
-            var boxSize = new Vector2(weapon.WidthTiles * context.TileSize,
-                weapon.ReachTiles * context.TileSize);
+            WeaponSwing.Style style = WeaponSwing.StyleFor(weapon);
+            var swingSize = new Vector2(weapon.WidthTiles * context.TileSize, weapon.ReachTiles * context.TileSize);
 
             float windup = WeaponSwing.WindupFor(weapon);
 
-            WeaponSwing.Spawn(context.Attacker.transform, facing, boxSize, weapon.Tint,
-                windup, 0.15f, WeaponSwing.StyleFor(weapon));
+            WeaponSwing.Spawn(context.Attacker.transform, facing, swingSize, weapon.Tint,
+                windup, 0.15f, style);
 
-            runner.StartCoroutine(LandAfterWindup(context.Attacker, facing, boxSize, weapon, windup));
+            runner.StartCoroutine(LandAfterWindup(context.Attacker, facing, swingSize, weapon, windup, style));
         }
 
         private static System.Collections.IEnumerator LandAfterWindup(GameObject attacker,
-            Vector2 facing, Vector2 boxSize, WeaponDefinition weapon, float windup)
+            Vector2 facing, Vector2 swingSize, WeaponDefinition weapon, float windup, WeaponSwing.Style style)
         {
             if (windup > 0f)
             {
@@ -46,13 +49,23 @@ namespace ProceduralHappy.Enemy
                 yield break;
             }
 
+            // Impact.None: atordoar e arremessar são vantagens do jogador (ver EnemyArsenal).
+            var impact = new MeleeAttack.Impact(weapon.StunSeconds, weapon.KnockbackForce);
+
+            if (style == WeaponSwing.Style.Arc)
+            {
+                // swingSize.y é o alcance (ver HitTowardsPlayer) — o mesmo número que o raio
+                // da meia lua, sem recalcular a partir da arma numa segunda fonte.
+                MeleeAttack.HitArc(attacker.transform.position, swingSize.y, facing, SwordArcHalfAngle,
+                    weapon.Damage, attacker, impact, weapon.Tint);
+                yield break;
+            }
+
             // Recalculado: ele continua andando durante a preparação.
-            Vector2 center = (Vector2)attacker.transform.position + facing * (boxSize.y * 0.5f);
+            Vector2 center = (Vector2)attacker.transform.position + facing * (swingSize.y * 0.5f);
             float angle = Vector2.SignedAngle(Vector2.up, facing);
 
-            // Impact.None: atordoar e arremessar são vantagens do jogador (ver EnemyArsenal).
-            MeleeAttack.HitBox(center, boxSize, angle, weapon.Damage, attacker,
-                new MeleeAttack.Impact(weapon.StunSeconds, weapon.KnockbackForce), weapon.Tint);
+            MeleeAttack.HitBox(center, swingSize, angle, weapon.Damage, attacker, impact, weapon.Tint);
         }
 
         public static void FireProjectile(in EnemyAttackContext context, float speed, float lifetime,

@@ -14,13 +14,13 @@ namespace ProceduralHappy.Abilities
     {
         private static readonly ISpecialAbility Volley = new ArrowVolleyAbility();
         private static readonly ISpecialAbility Charge = new HammerChargeAbility();
-        private static readonly ISpecialAbility Whirlwind = new WhirlwindAbility();
+        private static readonly ISpecialAbility Dash = new SwordDashAbility();
 
         public static ISpecialAbility For(WeaponKind kind) => kind switch
         {
             WeaponKind.Bow => Volley,
             WeaponKind.Hammer => Charge,
-            _ => Whirlwind
+            _ => Dash
         };
 
         public static ISpecialAbility For(WeaponDefinition weapon) => For(weapon.Kind);

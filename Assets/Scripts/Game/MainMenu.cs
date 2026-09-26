@@ -202,8 +202,6 @@ namespace ProceduralHappy.Game
             Center(go.GetComponent<RectTransform>(), position, buttonSize);
 
             var image = go.AddComponent<Image>();
-            image.sprite = HudLayout.RoundedRect;
-            image.type = Image.Type.Sliced;
             image.color = buttonColor;
 
             var button = go.AddComponent<Button>();

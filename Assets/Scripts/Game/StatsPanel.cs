@@ -130,8 +130,6 @@ namespace ProceduralHappy.Game
             panelRect.anchoredPosition = Vector2.zero;
 
             var panelImage = panel.AddComponent<Image>();
-            panelImage.sprite = HudLayout.RoundedRect;
-            panelImage.type = Image.Type.Sliced;
             panelImage.color = UITheme.Panel;
 
             CreateText(panel.transform, "Header", "ESTATÍSTICAS", 24, FontStyle.Bold,
@@ -187,8 +185,6 @@ namespace ProceduralHappy.Game
             rect.anchoredPosition = new Vector2(0f, Padding);
 
             var image = go.AddComponent<Image>();
-            image.sprite = HudLayout.RoundedRect;
-            image.type = Image.Type.Sliced;
             image.color = color;
 
             var button = go.AddComponent<Button>();

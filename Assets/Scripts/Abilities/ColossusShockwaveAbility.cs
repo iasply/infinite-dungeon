@@ -52,12 +52,26 @@ namespace ProceduralHappy.Abilities
             for (int i = 0; i < Steps; i++)
             {
                 Vector2 center = origin + aim * (StepTiles * tileSize * (i + 1));
+                bool lastStep = i == Steps - 1;
 
                 // Toca o estalo sempre, acerte ou não: sem isto, uma rachadura que passa
                 // por chão vazio não deixaria nenhum rastro na tela.
                 Impact.Play(center, null, weapon.Tint, 0f);
                 MeleeAttack.HitBox(center, boxSize, angle, damage, user, impact, weapon.Tint);
-                CameraShake.Play(0.5f);
+
+                // O último estouro é o que fecha a rachadura — maior, com um instante de
+                // congelamento, pra ler como o golpe final e não mais um passo igual aos
+                // outros dois.
+                if (lastStep)
+                {
+                    ImpactBurst.Spawn(center, weapon.Tint, 1f, big: true);
+                    HitStop.Play(0.7f);
+                    CameraShake.Play(0.8f);
+                }
+                else
+                {
+                    CameraShake.Play(0.5f);
+                }
 
                 yield return new WaitForSeconds(StepInterval);
             }

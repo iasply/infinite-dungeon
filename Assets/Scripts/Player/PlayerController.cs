@@ -47,6 +47,15 @@ namespace ProceduralHappy.Player
         /// <summary>True enquanto o impulso do dash está mandando no corpo.</summary>
         public bool IsDashing => dashRemaining > 0f;
 
+        /// <summary>
+        /// True enquanto uma habilidade especial está empurrando o Rigidbody por conta
+        /// própria (o dash da espada, a investida do martelo). Sem isto, o FixedUpdate abaixo
+        /// reescrevia a velocidade pro que as teclas dizem no PRÓXIMO passo físico — e como
+        /// a habilidade só atualiza a velocidade uma vez por quadro renderizado, ela perdia a
+        /// disputa contra o FixedUpdate quase sempre, e o "dash" não saía do lugar.
+        /// </summary>
+        public bool AbilityControl { get; set; }
+
         private void Awake()
         {
             gameObject.tag = "Player";
@@ -248,6 +257,11 @@ namespace ProceduralHappy.Player
 
         private void FixedUpdate()
         {
+            if (AbilityControl)
+            {
+                return; // uma habilidade está no comando do corpo agora
+            }
+
             // Armadura pesada anda menos. Lido aqui e nao guardado: trocar de armadura
             // muda a velocidade no frame seguinte, sem evento nenhum.
             float armorFactor = armor != null ? armor.MoveSpeedMultiplier : 1f;

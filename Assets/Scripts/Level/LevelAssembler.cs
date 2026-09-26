@@ -19,7 +19,7 @@ namespace ProceduralHappy.Level
 
         [Tooltip("Chance de o andar ter um baú do tesouro. Um por andar, no máximo.")]
         [Range(0f, 1f)]
-        [SerializeField] private float chestChance = 0.55f;
+        [SerializeField] private float chestChance = 0.75f;
 
         public Dictionary<Vector2Int, RoomInstance> Rooms { get; private set; }
         public FloorGenerator FloorGenerator => floorGenerator;

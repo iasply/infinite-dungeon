@@ -166,7 +166,11 @@ namespace ProceduralHappy.Level
             }
 
             cam.transform.position = new Vector3(0f, 0f, -10f);
-            cam.orthographicSize = RoomPreset.Height * tileSize * 0.6f;
+
+            // 0.52 e não 0.6: a sala (32 de altura) cabe inteira a partir de 0.5 exato —
+            // 0.6 deixava quase 20% de moldura vazia em volta dela, fazendo tudo (chão,
+            // jogador, inimigo) renderizar menor na tela do que precisava.
+            cam.orthographicSize = RoomPreset.Height * tileSize * 0.52f;
         }
     }
 }

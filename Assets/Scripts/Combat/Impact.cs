@@ -48,9 +48,15 @@ namespace ProceduralHappy.Combat
                 ScreenFlash.Play(strength);
             }
 
-            if (isKillingBlow || strength >= HitStopThreshold)
+            // SÓ pela força do golpe, nunca só por ter matado: golpe fraco que finaliza um
+            // inimigo já sem vida (comum com a espada, que erra pouco e mata rápido) não é
+            // um momento raro — é a maioria dos golpes corpo a corpo. Deixar QUALQUER morte
+            // congelar o quadro é o que fazia todo ataque parecer engasgado: numa meia lua
+            // que mata 2-3 inimigos fracos de uma vez, cada morte reiniciava o freeze do
+            // zero (ver HitStop.Begin), empilhando congelamentos em vez de um só.
+            if (strength >= HitStopThreshold)
             {
-                HitStop.Play(isKillingBlow ? Mathf.Max(strength, 0.6f) : strength);
+                HitStop.Play(strength);
             }
         }
     }

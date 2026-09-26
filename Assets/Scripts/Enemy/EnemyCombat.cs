@@ -206,8 +206,22 @@ namespace ProceduralHappy.Enemy
             return true;
         }
 
+        /// <summary>
+        /// True enquanto uma habilidade especial está empurrando o Rigidbody por conta
+        /// própria (o dash da espada, a investida do martelo) — mesmo motivo do
+        /// <see cref="Player.PlayerController.AbilityControl"/>: sem isto, este FixedUpdate
+        /// reescrevia a velocidade pra direção de perseguição no passo físico seguinte, e a
+        /// habilidade perdia a disputa quase sempre.
+        /// </summary>
+        public bool AbilityControl { get; set; }
+
         private void FixedUpdate()
         {
+            if (AbilityControl)
+            {
+                return; // uma habilidade está no comando do corpo agora
+            }
+
             if (stagger != null && stagger.IsStaggered)
             {
                 return; // quem manda na velocidade agora é o Stagger

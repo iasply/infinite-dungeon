@@ -242,6 +242,9 @@ namespace ProceduralHappy.Player
             cooldownTimer = weapon.Cooldown;
         }
 
+        /// <summary>Metade pra cada lado da mira = meia lua inteira (180°) na frente.</summary>
+        private const float SwordArcHalfAngle = 90f;
+
         /// <summary>
         /// O golpe corpo a corpo: prepara, e SÓ ENTÃO dói. A direção é travada no momento
         /// do clique — você se compromete com um lado —, mas o centro é recalculado na
@@ -255,18 +258,18 @@ namespace ProceduralHappy.Player
             Vector2 facingVector = facing == Vector2Int.zero ? Vector2.down : ((Vector2)facing).normalized;
 
             float windup = WeaponSwing.WindupFor(weapon);
-            var boxSize = new Vector2(weapon.WidthTiles * tileSize, weapon.ReachTiles * tileSize);
+            WeaponSwing.Style style = WeaponSwing.StyleFor(weapon);
+            var swingSize = new Vector2(weapon.WidthTiles * tileSize, weapon.ReachTiles * tileSize);
             var swingColor = new Color(weapon.Tint.r, weapon.Tint.g, weapon.Tint.b, 1f);
 
-            WeaponSwing.Spawn(transform, facingVector, boxSize, swingColor,
-                windup, flashDuration, WeaponSwing.StyleFor(weapon));
+            WeaponSwing.Spawn(transform, facingVector, swingSize, swingColor, windup, flashDuration, style);
 
             if (windup > 0f)
             {
                 yield return new WaitForSeconds(windup);
             }
 
-            HitArea(weapon, facingVector);
+            HitArea(weapon, facingVector, style);
         }
 
         private void FireProjectile(WeaponDefinition weapon, Vector2 direction)
@@ -298,8 +301,21 @@ namespace ProceduralHappy.Player
         /// contato é o <see cref="Impact"/>, disparado de dentro do MeleeAttack para cada
         /// alvo que foi de fato acertado.
         /// </summary>
-        private void HitArea(WeaponDefinition weapon, Vector2 facingVector)
+        private void HitArea(WeaponDefinition weapon, Vector2 facingVector, WeaponSwing.Style style)
         {
+            // o martelo atordoa e a espada arremessa; a arma carrega os dois números
+            var impact = new MeleeAttack.Impact(weapon.StunSeconds, weapon.KnockbackForce);
+
+            if (style == WeaponSwing.Style.Arc)
+            {
+                // Centrada no jogador, e não deslocada pra frente: a meia lua É o alcance
+                // inteiro de um lado, não uma caixa que começa depois dele.
+                float radius = weapon.ReachTiles * tileSize;
+                MeleeAttack.HitArc((Vector2)transform.position, radius, facingVector, SwordArcHalfAngle,
+                    weapon.Damage, gameObject, impact, weapon.Tint);
+                return;
+            }
+
             float sizeAlongFacing = weapon.ReachTiles * tileSize;
             float sizeAcross = weapon.WidthTiles * tileSize;
 
@@ -307,8 +323,6 @@ namespace ProceduralHappy.Player
             float angle = Vector2.SignedAngle(Vector2.up, facingVector);
             var boxSize = new Vector2(sizeAcross, sizeAlongFacing);
 
-            // o martelo atordoa e a espada arremessa; a arma carrega os dois números
-            var impact = new MeleeAttack.Impact(weapon.StunSeconds, weapon.KnockbackForce);
             MeleeAttack.HitBox(center, boxSize, angle, weapon.Damage, gameObject, impact, weapon.Tint);
         }
     }

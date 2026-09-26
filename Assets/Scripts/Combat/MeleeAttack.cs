@@ -34,12 +34,7 @@ namespace ProceduralHappy.Combat
             Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, angle);
             foreach (Collider2D hit in hits)
             {
-                if (hit.gameObject == attacker)
-                {
-                    continue;
-                }
-
-                if (!hit.TryGetComponent(out Health health))
+                if (hit.gameObject == attacker || !hit.TryGetComponent(out Health health))
                 {
                     continue;
                 }
@@ -47,18 +42,49 @@ namespace ProceduralHappy.Combat
                 // O ponto de contato, e não o centro da caixa: com o martelo, que cobre
                 // 3x3 tiles, o centro fica longe de quem foi acertado e o estouro apareceria
                 // no vazio.
-                Vector2 contact = hit.ClosestPoint(center);
-
-                health.TakeDamage(damage);
-
-                // IsDead é lido DEPOIS do dano: é o próprio alvo que sabe se aquele golpe o
-                // matou. O GameObject só é destruído no fim do quadro, então ele ainda responde.
-                bool killingBlow = health.IsDead;
-
-                ApplyImpact(hit, attacker, impact);
-                Combat.Impact.Play(contact, hit.gameObject, tint, damage, killingBlow);
-                Adrenaline.CreditDamage(attacker, damage, killingBlow);
+                ResolveHit(hit, health, hit.ClosestPoint(center), damage, attacker, impact, tint);
             }
+        }
+
+        /// <summary>
+        /// Golpe em meia lua: um círculo inteiro de raio <paramref name="radius"/>, cortado
+        /// pelo ângulo — só quem está dentro de <paramref name="halfAngleDegrees"/> pra cada
+        /// lado de <paramref name="facing"/> é acertado. É o corte da espada: mais largo que
+        /// uma caixa estreita, mas ainda um LADO só, não a roda inteira do rodopio.
+        /// </summary>
+        public static void HitArc(Vector2 center, float radius, Vector2 facing, float halfAngleDegrees,
+            float damage, GameObject attacker, Impact impact = default, Color tint = default)
+        {
+            Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
+            foreach (Collider2D hit in hits)
+            {
+                if (hit.gameObject == attacker || !hit.TryGetComponent(out Health health))
+                {
+                    continue;
+                }
+
+                Vector2 toHit = (Vector2)hit.transform.position - center;
+                if (toHit.sqrMagnitude > 0.0001f && Vector2.Angle(facing, toHit) > halfAngleDegrees)
+                {
+                    continue; // dentro do círculo, mas do lado de fora do corte
+                }
+
+                ResolveHit(hit, health, hit.ClosestPoint(center), damage, attacker, impact, tint);
+            }
+        }
+
+        private static void ResolveHit(Collider2D hit, Health health, Vector2 contact, float damage,
+            GameObject attacker, Impact impact, Color tint)
+        {
+            health.TakeDamage(damage);
+
+            // IsDead é lido DEPOIS do dano: é o próprio alvo que sabe se aquele golpe o
+            // matou. O GameObject só é destruído no fim do quadro, então ele ainda responde.
+            bool killingBlow = health.IsDead;
+
+            ApplyImpact(hit, attacker, impact);
+            Combat.Impact.Play(contact, hit.gameObject, tint, damage, killingBlow);
+            Adrenaline.CreditDamage(attacker, damage, killingBlow);
         }
 
         /// <summary>

@@ -88,9 +88,13 @@ namespace ProceduralHappy.Abilities
             {
                 Impact.Play(point, null, weapon.Tint, 0f); // estalo visível mesmo se ninguém estiver lá
                 MeleeAttack.HitBox(point, size, 0f, damage, user, noImpact, weapon.Tint);
+                ImpactBurst.Spawn(point, weapon.Tint, 1f, big: true);
             }
 
-            CameraShake.Play(0.6f);
+            // A chuva inteira pousa no mesmo instante — um congelamento curto marca esse
+            // instante como um só golpe grande, não seis flechas soltas caindo juntas.
+            HitStop.Play(0.7f);
+            CameraShake.Play(0.75f);
         }
 
         private static Transform CreateTell(Vector2 point, Color tint)

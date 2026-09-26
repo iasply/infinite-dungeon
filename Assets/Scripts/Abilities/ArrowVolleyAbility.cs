@@ -22,6 +22,7 @@ namespace ProceduralHappy.Abilities
     /// </summary>
     public class ArrowVolleyAbility : ISpecialAbility
     {
+        private const float TelegraphSeconds = 0.1f;
         private const int ArrowCount = 9;
 
         /// <summary>
@@ -48,12 +49,26 @@ namespace ProceduralHappy.Abilities
         private static IEnumerator Fire(GameObject user, Vector2 direction, float tileSize,
             WeaponDefinition weapon)
         {
+            // Puxada do arco antes da rajada — sem isto, nove flechas saíam de um
+            // personagem parado sem nenhum aviso de que algo maior estava vindo.
+            yield return AbilityMotion.ChargeGlow(user, weapon.Tint, TelegraphSeconds);
+
+            if (user == null)
+            {
+                yield break;
+            }
+
             // Cada flecha dói menos que uma comum, mas são nove e todas na mesma linha:
             // contra um alvo parado a soma é bem maior que um tiro normal, e contra nada é
             // a barra de adrenalina inteira jogada fora. É esse o trato.
             float damage = weapon.Damage * DamageMultiplier;
             float speed = weapon.ProjectileSpeed * SpeedMultiplier;
             float offset = tileSize * 0.6f;
+
+            // Estouro de saída maior que o de cada flecha — marca a rajada começando, não
+            // só mais um tiro comum.
+            ImpactBurst.Spawn(user.transform.position + (Vector3)(direction * offset),
+                weapon.Tint, 1f, big: true);
 
             for (int i = 0; i < ArrowCount; i++)
             {
@@ -70,10 +85,18 @@ namespace ProceduralHappy.Abilities
                 Projectile.Spawn(spawn, direction, speed, weapon.ProjectileLifetime,
                     damage, user, weapon.Tint);
 
+                bool lastArrow = i == ArrowCount - 1;
+
                 // Um estouro pequeno por disparo, na medida do dano de UMA flecha: é o
                 // coice do arco. Com a força da rajada inteira a câmera tremeria nove
-                // vezes seguidas e o tiro viraria um terremoto.
+                // vezes seguidas e o tiro viraria um terremoto — exceto a última, que fecha
+                // a rajada com um pouco mais de peso.
                 Impact.Play(spawn, null, weapon.Tint, damage);
+
+                if (lastArrow)
+                {
+                    CameraShake.Play(0.6f);
+                }
 
                 yield return new WaitForSeconds(ShotInterval);
             }

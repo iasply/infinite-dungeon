@@ -25,6 +25,6 @@ namespace ProceduralHappy.Game
         /// Com isto ligado a barra de adrenalina começa cheia e enche de novo na hora,
         /// para dar pra testar as habilidades especiais sem esperar a carga.
         /// </summary>
-        public static bool InstantAdrenaline = false;
+        public static bool InstantAdrenaline = true;
     }
 }

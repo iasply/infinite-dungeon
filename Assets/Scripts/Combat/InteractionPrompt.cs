@@ -55,8 +55,6 @@ namespace ProceduralHappy.Combat
             HudLayout.Stretch(panel.GetComponent<RectTransform>());
 
             var background = panel.AddComponent<Image>();
-            background.sprite = HudLayout.RoundedRect;
-            background.type = Image.Type.Sliced;
             background.color = new Color(0f, 0f, 0f, 0.72f);
             background.raycastTarget = false;
 
