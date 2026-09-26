@@ -17,6 +17,13 @@ namespace ProceduralHappy.Combat
         public float Current { get; private set; }
         public bool IsDead { get; private set; }
 
+        /// <summary>
+        /// Se true, quem escuta <see cref="Died"/> assume a destruição do objeto — dá tempo
+        /// pra uma animação de morte antes do corpo sumir. Padrão false: destruição
+        /// instantânea, como sempre foi. Ligado pelo <see cref="DeathFade"/>.
+        /// </summary>
+        public bool DeferDestruction { get; set; }
+
         public event Action<float, float> Changed;
         public event Action Died;
 
@@ -48,7 +55,11 @@ namespace ProceduralHappy.Combat
             {
                 IsDead = true;
                 Died?.Invoke();
-                Destroy(gameObject);
+
+                if (!DeferDestruction)
+                {
+                    Destroy(gameObject);
+                }
             }
         }
 

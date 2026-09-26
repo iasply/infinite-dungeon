@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using ProceduralHappy.UI;
 using ProceduralHappy.Gear;
@@ -23,9 +24,9 @@ namespace ProceduralHappy.Combat
         [SerializeField] private Vector2 barSize = new Vector2(200f, 18f);
         [SerializeField] private Vector2 margin = new Vector2(16f, -16f);
         [SerializeField] private float barSpacing = 6f;
-        [SerializeField] private Color healthColor = new Color(0.8f, 0.15f, 0.15f);
-        [SerializeField] private Color staminaColor = new Color(0.2f, 0.65f, 0.85f);
-        [SerializeField] private Color adrenalineColor = new Color(0.95f, 0.78f, 0.2f);
+        [SerializeField] private Color healthColor = UITheme.Health;
+        [SerializeField] private Color staminaColor = UITheme.Stamina;
+        [SerializeField] private Color adrenalineColor = UITheme.Adrenaline;
         [SerializeField] private Color backgroundColor = new Color(0f, 0f, 0f, 0.5f);
 
         [Header("Itens do jogador (canto esquerdo)")]
@@ -45,7 +46,7 @@ namespace ProceduralHappy.Combat
         {
             Transform canvas = BuildCanvas();
 
-            BindBar(canvas, "HealthBar", 0, healthColor, GetComponent<Health>());
+            BindBar(canvas, "HealthBar", 0, healthColor, GetComponent<Health>(), UITheme.HealthColor);
             BindBar(canvas, "StaminaBar", 1, staminaColor, GetComponent<Stamina>());
             BindBar(canvas, "AdrenalineBar", 2, adrenalineColor, GetComponent<Adrenaline>());
             BindWeaponSlots(canvas);
@@ -63,7 +64,8 @@ namespace ProceduralHappy.Combat
             }
         }
 
-        private void BindBar(Transform canvas, string name, int order, Color color, IResource resource)
+        private void BindBar(Transform canvas, string name, int order, Color color, IResource resource,
+            Func<float, Color> colorForFraction = null)
         {
             if (resource == null)
             {
@@ -71,7 +73,8 @@ namespace ProceduralHappy.Combat
             }
 
             var position = new Vector2(margin.x, margin.y - order * (barSize.y + barSpacing));
-            ResourceBar bar = ResourceBar.Create(canvas, name, barSize, position, color, backgroundColor);
+            ResourceBar bar = ResourceBar.Create(canvas, name, barSize, position, color, backgroundColor,
+                colorForFraction);
             bar.Bind(resource);
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using ProceduralHappy.Combat;
 using ProceduralHappy.Enemy;
+using ProceduralHappy.Game;
 using ProceduralHappy.Gear;
 using ProceduralHappy.Weapons;
 
@@ -26,7 +27,6 @@ namespace ProceduralHappy.Room
         /// <summary>O jogador apertou E no portal e escolheu encerrar o andar.</summary>
         public event Action ExitTaken;
 
-        private Sprite tileSprite;
         private int livingEnemies;
 
         /// <summary>
@@ -46,11 +46,10 @@ namespace ProceduralHappy.Room
         /// <summary>Mapa de custo até o jogador, compartilhado pelos inimigos desta sala.</summary>
         public RoomPathfinder Pathfinder { get; private set; }
 
-        public void Build(RoomInstance room, float tileSize, Sprite sharedTileSprite)
+        public void Build(RoomInstance room, float tileSize)
         {
             Data = room;
             TileSize = tileSize;
-            tileSprite = sharedTileSprite;
 
             // antes dos tiles: os inimigos criados abaixo procuram o pathfinder no pai.
             Pathfinder = gameObject.AddComponent<RoomPathfinder>();
@@ -468,10 +467,13 @@ namespace ProceduralHappy.Room
             go.transform.SetParent(transform);
             go.transform.localPosition = localPos;
 
-            CreateArmorOutline(go.transform, armorWorn.Tint);
+            // A forma do corpo é a da arma que ele carrega — losango de espada, triângulo de
+            // arco, hexágono de martelo — e não mais um quadrado igual pra todo mundo: a
+            // silhueta já diz o que ele faz antes da cor confirmar.
+            CreateArmorOutline(go.transform, armorWorn.Tint, weapon.Kind);
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = tileSprite;
+            sr.sprite = WeaponIconSprite.Shaded(weapon.Kind);
             sr.color = boss != null ? boss.Tint : weapon.Tint;
             sr.sortingOrder = 1;
 
@@ -512,6 +514,10 @@ namespace ProceduralHappy.Room
             var health = go.AddComponent<Health>();
             go.AddComponent<Stamina>();
 
+            // Sem isto o corpo sumia no mesmo quadro em que a vida zerava — nenhum peso na
+            // morte, por mais forte que o golpe final tivesse sido.
+            go.AddComponent<DeathFade>();
+
             WeaponDefinition carried = EnemyArsenal.ForEnemy(weapon);
 
             if (boss != null)
@@ -538,15 +544,19 @@ namespace ProceduralHappy.Room
             health.Died += () => OnEnemyDied(tileX, tileY, enemyTransform.position, weapon, armorWorn);
         }
 
-        /// <summary>Quadrado maior atrás do inimigo, na cor da armadura — lê como uma borda.</summary>
-        private void CreateArmorOutline(Transform parent, Color tint)
+        /// <summary>
+        /// Mesma forma do corpo, maior, atrás dele, na cor da armadura — lê como uma borda.
+        /// Usa a versão lisa (não sombreada): sombrear os dois faria o contorno competir
+        /// com o brilho do corpo em vez de ficar atrás dele.
+        /// </summary>
+        private void CreateArmorOutline(Transform parent, Color tint, WeaponKind kind)
         {
             var go = new GameObject("ArmorOutline", typeof(SpriteRenderer));
             go.transform.SetParent(parent, false);
             go.transform.localScale = Vector3.one * 1.32f;
 
             var sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = tileSprite;
+            sr.sprite = WeaponIconSprite.Flat(kind);
             sr.color = tint;
             sr.sortingOrder = 0;
         }
@@ -580,6 +590,7 @@ namespace ProceduralHappy.Room
             Data.Tiles[tileY * RoomPreset.Width + tileX] = (int)RoomTile.Floor;
 
             livingEnemies--;
+            GameStats.AddEnemyKilled();
 
             // O que fecha o andar larga a arma com muito mais frequência. Decrementar
             // antes do sorteio é o que deixa essa condição legível: "não sobrou ninguém".
@@ -594,12 +605,14 @@ namespace ProceduralHappy.Room
             // tecla no mesmo lugar — e sair sem querer custaria o item.
             if (endsTheFloor)
             {
+                GameStats.AddBossDefeated();
                 OpenExit(ChooseExitCell(deathCell));
             }
 
             if (livingEnemies <= 0)
             {
                 Data.Cleared = true;
+                GameStats.AddRoomCleared();
             }
 
             UpdateDoorLocks();

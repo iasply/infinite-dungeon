@@ -48,7 +48,7 @@ namespace ProceduralHappy.Combat
                 ? $"recupera {amount:0} de vida   ·   você tem {health.Current:0} de {health.Max:0}"
                 : $"recupera {HealFraction * 100f:0}% da vida";
 
-            return new InteractionOffer("Poção de vida", Liquid, details, "[E]  beber");
+            return new InteractionOffer("Poção de vida", Liquid, details, "[E]  beber", CombatSprites.Circle);
         }
 
         public override void Use(IEquipmentHolder holder)

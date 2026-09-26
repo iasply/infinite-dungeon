@@ -5,13 +5,13 @@ using ProceduralHappy.Gear;
 namespace ProceduralHappy.Combat
 {
     /// <summary>
-    /// A armadura de um inimigo morto, caída no chão. Desenhada como um quadrado vazado
-    /// (moldura), e não um losango cheio como as armas — dá pra saber o que é de longe,
-    /// antes de chegar perto e ler a ficha.
+    /// A armadura de um inimigo morto, caída no chão. Desenhada como um anel — a mesma
+    /// moldura do contorno de armadura no corpo do inimigo — e não uma forma cheia como as
+    /// armas: dá pra saber o que é de longe, antes de chegar perto e ler a ficha.
     /// </summary>
     public class ArmorDrop : PickupDrop
     {
-        private const float Size = 0.44f;
+        private const float Size = 0.5f;
 
         private SpriteRenderer frame;
 
@@ -26,13 +26,15 @@ namespace ProceduralHappy.Combat
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
 
-            WeaponDrop.CreateBacking(go.transform, Size * 1.45f);
+            WeaponDrop.CreateBacking(go.transform, Size * 1.3f);
 
-            SpriteRenderer frame = CreateSquare(go.transform, "Frame", Size, 4);
+            var frameObject = new GameObject("Frame", typeof(SpriteRenderer));
+            frameObject.transform.SetParent(go.transform, false);
+            frameObject.transform.localScale = Vector3.one * Size;
 
-            // o miolo escuro é o que transforma o quadrado cheio numa moldura
-            SpriteRenderer hole = CreateSquare(go.transform, "Hole", Size * 0.5f, 5);
-            hole.color = new Color(0.05f, 0.05f, 0.07f);
+            SpriteRenderer frame = frameObject.GetComponent<SpriteRenderer>();
+            frame.sprite = CombatSprites.Ring;
+            frame.sortingOrder = 4;
 
             var drop = go.AddComponent<ArmorDrop>();
             drop.frame = frame;
@@ -51,7 +53,7 @@ namespace ProceduralHappy.Combat
             ArmorDefinition worn = holder.WornArmor;
             string action = worn != null ? $"[E]  vestir no lugar da {worn.DisplayName}" : "[E]  vestir";
 
-            return new InteractionOffer(Armor.DisplayName, Armor.Tint, stats, action);
+            return new InteractionOffer(Armor.DisplayName, Armor.Tint, stats, action, CombatSprites.Ring);
         }
 
         public override void Use(IEquipmentHolder holder)
@@ -71,17 +73,5 @@ namespace ProceduralHappy.Combat
             }
         }
 
-        private static SpriteRenderer CreateSquare(Transform parent, string name, float size, int sortingOrder)
-        {
-            var go = new GameObject(name, typeof(SpriteRenderer));
-            go.transform.SetParent(parent, false);
-            go.transform.localScale = Vector3.one * size;
-
-            var renderer = go.GetComponent<SpriteRenderer>();
-            renderer.sprite = CombatSprites.Square;
-            renderer.sortingOrder = sortingOrder;
-
-            return renderer;
-        }
     }
 }

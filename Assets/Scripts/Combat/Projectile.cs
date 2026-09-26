@@ -66,13 +66,14 @@ namespace ProceduralHappy.Combat
             if (other.TryGetComponent(out Health health))
             {
                 health.TakeDamage(damage);
+                bool killingBlow = health.IsDead;
 
                 // A flecha some no mesmo quadro em que acerta; sem um estouro no lugar, o
                 // acerto e o fim do voo ficam indistinguíveis de ela ter simplesmente
                 // expirado no ar.
-                Impact.Play(transform.position, other.gameObject, tint, damage);
+                Impact.Play(transform.position, other.gameObject, tint, damage, killingBlow);
 
-                Adrenaline.CreditDamage(attacker, damage, health.IsDead);
+                Adrenaline.CreditDamage(attacker, damage, killingBlow);
 
                 Destroy(gameObject);
                 return;

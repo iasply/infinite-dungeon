@@ -10,6 +10,16 @@ namespace ProceduralHappy.UI
     /// </summary>
     public static class HudLayout
     {
+        private static Sprite roundedRect;
+
+        /// <summary>
+        /// Painel/botão com cantos arredondados, pronto pra usar como
+        /// <see cref="Image.type"/> = <see cref="Image.Type.Sliced"/>. Um sprite só,
+        /// reaproveitado por toda tela — é o que tira o jogo de "tudo é um retângulo
+        /// colado na tela".
+        /// </summary>
+        public static Sprite RoundedRect => roundedRect != null ? roundedRect : (roundedRect = CreateRoundedRect());
+
         /// <summary>Tamanho das telas de menu. 1 = o desenho original.</summary>
         public const float MenuScale = 1.4f;
 
@@ -61,6 +71,67 @@ namespace ProceduralHappy.UI
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Estados de hover/pressed/disabled coerentes a partir de UMA cor base. Sem isto
+        /// todo botão do jogo ficava só com o tint cinza padrão do Unity ao passar o mouse
+        /// — nenhum feedback de "isto é clicável" além do cursor.
+        /// </summary>
+        public static void ApplyButtonColors(Button button, Color baseColor)
+        {
+            ColorBlock colors = button.colors;
+            colors.normalColor = baseColor;
+            colors.highlightedColor = Scale(baseColor, 1.18f);
+            colors.pressedColor = Scale(baseColor, 0.8f);
+            colors.selectedColor = baseColor;
+            colors.disabledColor = new Color(baseColor.r, baseColor.g, baseColor.b, 0.35f);
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+        }
+
+        private static Color Scale(Color color, float factor) => new Color(
+            Mathf.Clamp01(color.r * factor),
+            Mathf.Clamp01(color.g * factor),
+            Mathf.Clamp01(color.b * factor),
+            color.a);
+
+        /// <summary>
+        /// Retângulo com cantos de raio fixo, desenhado por distância (mesma família de
+        /// técnica das formas de <see cref="Combat.CombatSprites"/>) e exportado com border
+        /// pra fatiar em 9 sem esticar o canto.
+        /// </summary>
+        private static Sprite CreateRoundedRect()
+        {
+            const int size = 32;
+            const float radius = 10f;
+
+            var texture = new Texture2D(size, size);
+            var pixels = new Color[size * size];
+            var half = new Vector2(size / 2f, size / 2f);
+            var b = half - Vector2.one * radius;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f) - half;
+                    var q = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)) - b;
+                    float outside = new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude;
+                    float dist = outside + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - radius;
+
+                    // meio pixel de antialiasing na borda: sem isto o canto arredondado
+                    // fica serrilhado quando a UI escala a barra pra cima.
+                    float alpha = Mathf.Clamp01(0.5f - dist);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size,
+                0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
         }
     }
 }

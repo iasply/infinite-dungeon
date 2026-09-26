@@ -80,6 +80,7 @@ namespace ProceduralHappy.Combat
                 return;
             }
 
+            swatch.sprite = CombatSprites.Ring;
             swatch.color = definition.Tint;
             title.text = definition.DisplayName;
             title.color = definition.Tint;

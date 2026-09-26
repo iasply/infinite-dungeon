@@ -18,12 +18,20 @@ namespace ProceduralHappy.Gear
         public readonly string Details;
         public readonly string Action;
 
-        public InteractionOffer(string name, Color tint, string details, string action)
+        /// <summary>
+        /// Forma do ícone na ficha — losango de arma, anel de armadura, etc. Antes disto o
+        /// quadrado colorido era só um placeholder pra arte que não existia; agora a forma
+        /// já é a identidade, e a ficha mostra a mesma silhueta que o item tem no chão.
+        /// </summary>
+        public readonly Sprite Icon;
+
+        public InteractionOffer(string name, Color tint, string details, string action, Sprite icon)
         {
             Name = name;
             Tint = tint;
             Details = details;
             Action = action;
+            Icon = icon;
         }
     }
 

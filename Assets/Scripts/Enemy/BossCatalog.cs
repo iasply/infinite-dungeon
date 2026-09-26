@@ -19,32 +19,36 @@ namespace ProceduralHappy.Enemy
     /// </summary>
     public static class BossCatalog
     {
+        // Números revisados pra cima: os chefes viravam anticlímax rápido demais depois de
+        // um andar inteiro de aquecimento. Vida e dano subiram em todos, e a barra de
+        // adrenalina enche mais rápido — a habilidade especial (o golpe que ensina a arma
+        // dele ao jogador) aparece bem mais vezes na luta, em vez de ser um evento raro.
         private static readonly BossDefinition[] All =
         {
             new BossDefinition(
                 WeaponKind.Bow, "A Caçadora",
-                healthMultiplier: 4f,
-                damageMultiplier: 1.1f,
+                healthMultiplier: 5f,
+                damageMultiplier: 1.3f,
                 scale: 1.25f,
-                adrenalineMultiplier: 2.2f,
-                retreatTiles: 5f,
+                adrenalineMultiplier: 2.6f,
+                retreatTiles: 6f,
                 tint: new Color(0.62f, 0.35f, 0.95f)),
 
             new BossDefinition(
                 WeaponKind.Hammer, "O Colosso",
-                healthMultiplier: 7f,
-                damageMultiplier: 1.3f,
+                healthMultiplier: 9f,
+                damageMultiplier: 1.5f,
                 scale: 1.6f,
-                adrenalineMultiplier: 1.8f,
+                adrenalineMultiplier: 2.2f,
                 retreatTiles: 0f,
                 tint: new Color(1f, 0.5f, 0.12f)),
 
             new BossDefinition(
                 WeaponKind.Sword, "O Duelista",
-                healthMultiplier: 5f,
-                damageMultiplier: 1.15f,
+                healthMultiplier: 6.5f,
+                damageMultiplier: 1.35f,
                 scale: 1.3f,
-                adrenalineMultiplier: 2.6f,
+                adrenalineMultiplier: 3f,
                 retreatTiles: 0f,
                 tint: new Color(0.2f, 0.9f, 1f))
         };

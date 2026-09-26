@@ -26,17 +26,31 @@ namespace ProceduralHappy.Combat
         /// <param name="target">Quem levou — pisca. Pode ser null.</param>
         /// <param name="tint">Cor da arma, para o estouro sair na cor de quem bateu.</param>
         /// <param name="damage">Quanto doeu; é o que dá a escala do efeito.</param>
-        public static void Play(Vector2 point, GameObject target, Color tint, float damage)
+        /// <param name="isKillingBlow">
+        /// True se este golpe encerrou a vida do alvo. Quem chama já sabe (lê IsDead logo
+        /// depois de aplicar o dano) — um golpe fatal estoura maior e treme mais forte,
+        /// pra fechar diferente de um golpe qualquer.
+        /// </param>
+        public static void Play(Vector2 point, GameObject target, Color tint, float damage,
+            bool isKillingBlow = false)
         {
             float strength = Mathf.Clamp01(damage / ReferenceDamage);
 
-            ImpactBurst.Spawn(point, tint, strength);
+            ImpactBurst.Spawn(point, tint, strength, isKillingBlow);
             HitFlash.Play(target);
-            CameraShake.Play(strength);
+            CameraShake.Play(isKillingBlow ? Mathf.Min(1f, strength * 1.6f) : strength);
 
-            if (strength >= HitStopThreshold)
+            // damage > 0 exclui os usos de Impact.Play que não são golpe nenhum (a poção e o
+            // baú tocam o mesmo estouro com damage 0 só pelo "estalo" visual) — beber uma
+            // poção não pode piscar a tela como se tivesse doído.
+            if (damage > 0f && target != null && target.CompareTag("Player"))
             {
-                HitStop.Play(strength);
+                ScreenFlash.Play(strength);
+            }
+
+            if (isKillingBlow || strength >= HitStopThreshold)
+            {
+                HitStop.Play(isKillingBlow ? Mathf.Max(strength, 0.6f) : strength);
             }
         }
     }

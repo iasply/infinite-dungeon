@@ -208,14 +208,17 @@ namespace ProceduralHappy.Combat
                     // Espaço que o jogador deixou aberto de propósito, esperando um achado.
                     row.Name.text = "— vazio —";
                     row.Name.color = EmptyText;
+                    row.Swatch.sprite = null;
                     row.Swatch.color = EmptySwatch;
                     continue;
                 }
 
                 row.Name.text = weapon.DisplayName;
 
-                // A cor da arma é a mesma do inimigo que a usava e do flash do golpe, então
-                // o quadradinho aceso já identifica o que está na mão sem ler o nome.
+                // A forma (losango/triângulo/hexágono) e a cor da arma são as mesmas do
+                // inimigo que a usava e do flash do golpe, então o ícone aceso já identifica
+                // o que está na mão sem ler o nome.
+                row.Swatch.sprite = WeaponIconSprite.Flat(weapon.Kind);
                 row.Swatch.color = selected ? weapon.Tint : Dim(weapon.Tint);
                 row.Name.color = selected ? weapon.Tint : IdleText;
             }

@@ -6,8 +6,9 @@ using ProceduralHappy.Weapons;
 namespace ProceduralHappy.Combat
 {
     /// <summary>
-    /// A arma de um inimigo morto, caída no chão. Losango na cor da arma — a mesma que o
-    /// inimigo vestia e a mesma do flash do golpe.
+    /// A arma de um inimigo morto, caída no chão. Ícone (<see cref="WeaponIconSprite"/>) na
+    /// cor da arma — a mesma forma do corpo do inimigo que a carregava e a mesma cor do
+    /// flash do golpe.
     ///
     /// A arma guardada aqui é a do CATÁLOGO, não a versão enfraquecida que o inimigo
     /// empunhava: na sua mão ela rende o que renderia se fosse sua desde o começo. Sem
@@ -46,9 +47,8 @@ namespace ProceduralHappy.Combat
             var iconObject = new GameObject("Icon", typeof(SpriteRenderer));
             iconObject.transform.SetParent(go.transform, false);
             iconObject.transform.localScale = Vector3.one * Size;
-            iconObject.transform.localRotation = Quaternion.Euler(0f, 0f, 45f); // losango
             var iconRenderer = iconObject.GetComponent<SpriteRenderer>();
-            iconRenderer.sprite = CombatSprites.Square;
+            iconRenderer.sprite = WeaponIconSprite.Flat(weapon.Kind);
             iconRenderer.sortingOrder = 4;
 
             var drop = go.AddComponent<WeaponDrop>();
@@ -68,7 +68,8 @@ namespace ProceduralHappy.Combat
             WeaponDefinition inHand = holder.WeaponOfKind(Weapon.Kind);
             string action = inHand != null ? $"[E]  trocar pelo seu {inHand.DisplayName}" : "[E]  pegar";
 
-            return new InteractionOffer(Weapon.DisplayName, Weapon.Tint, stats, action);
+            return new InteractionOffer(Weapon.DisplayName, Weapon.Tint, stats, action,
+                WeaponIconSprite.Flat(Weapon.Kind));
         }
 
         public override void Use(IEquipmentHolder holder)
@@ -101,7 +102,7 @@ namespace ProceduralHappy.Combat
         {
             base.Update();
 
-            // o conjunto flutua, mas só o losango gira — girar o fundo junto viraria um
+            // o conjunto flutua, mas só o ícone gira — girar o fundo junto viraria um
             // quadrado piscando de tamanho, não um item.
             icon.transform.Rotate(0f, 0f, SpinDegreesPerSecond * Time.deltaTime);
         }

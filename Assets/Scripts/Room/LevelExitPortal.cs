@@ -61,7 +61,8 @@ namespace ProceduralHappy.Room
             "Saída do andar",
             CoreColor,
             "o que você estiver carregando vai para o arsenal",
-            "[E]  encerrar a fase");
+            "[E]  encerrar a fase",
+            CombatSprites.Ring);
 
         public void Use(IEquipmentHolder holder) => Activated?.Invoke();
 

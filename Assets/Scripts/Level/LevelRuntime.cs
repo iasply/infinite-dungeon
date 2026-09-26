@@ -25,12 +25,10 @@ namespace ProceduralHappy.Level
         private LevelAssembler assembler;
         private RoomRuntime currentRoomRuntime;
         private Vector2Int currentPosition;
-        private Sprite tileSprite;
 
         private void Awake()
         {
             assembler = GetComponent<LevelAssembler>();
-            tileSprite = CreateSquareSprite();
         }
 
         private void Start()
@@ -70,7 +68,7 @@ namespace ProceduralHappy.Level
 
             currentRoomRuntime = go.AddComponent<RoomRuntime>();
             currentRoomRuntime.ExitTaken += OnExitTaken;
-            currentRoomRuntime.Build(data, tileSize, tileSprite);
+            currentRoomRuntime.Build(data, tileSize);
 
             foreach (RoomDoor door in currentRoomRuntime.Doors)
             {
@@ -169,20 +167,6 @@ namespace ProceduralHappy.Level
 
             cam.transform.position = new Vector3(0f, 0f, -10f);
             cam.orthographicSize = RoomPreset.Height * tileSize * 0.6f;
-        }
-
-        private Sprite CreateSquareSprite()
-        {
-            const int size = 8;
-            var texture = new Texture2D(size, size);
-            var pixels = new Color[size * size];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = Color.white;
-            }
-            texture.SetPixels(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
     }
 }

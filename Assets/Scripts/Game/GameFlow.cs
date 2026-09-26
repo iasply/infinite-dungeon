@@ -71,10 +71,13 @@ namespace ProceduralHappy.Game
 
             if (result == GameResult.Victory)
             {
+                GameStats.AddVictory();
                 StoreCarriedWeapons();
             }
             else
             {
+                GameStats.AddDeath();
+
                 // Morrer custa. É o contrapeso de a vitória acrescentar — sem isso, tentar
                 // de novo nunca teria preço.
                 LastRunLoss.Value = LoseOneCarriedItem();

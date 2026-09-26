@@ -1,12 +1,16 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
+using ProceduralHappy.UI;
 
 namespace ProceduralHappy.Combat
 {
     /// <summary>
-    /// Barra de UI ligada a um <see cref="IResource"/>. Se redesenha somente quando o
-    /// recurso dispara Changed — não existe Update aqui de propósito: a barra é uma
-    /// view burra, quem manda é o evento.
+    /// Barra de UI ligada a um <see cref="IResource"/>. O valor alvo só muda quando o
+    /// recurso dispara Changed, mas o preenchimento DESLIZA até lá em vez de saltar — por
+    /// isso existe um Update, ao contrário do resto das views da HUD: uma barra que pula
+    /// de posição no mesmo quadro em que a vida cai é mais difícil de acompanhar do que uma
+    /// que escorrega visivelmente até o novo valor.
     ///
     /// O preenchimento é feito redimensionando o RectTransform, e não com
     /// Image.fillAmount: um Image sem sprite ignora Image.Type.Filled (o Unity cai no
@@ -17,14 +21,28 @@ namespace ProceduralHappy.Combat
     public class ResourceBar : MonoBehaviour
     {
         private const float FillPadding = 2f;
+        private const float SmoothSeconds = 0.18f;
 
         private IResource source;
         private RectTransform fillRect;
+        private Image fillImage;
+        private Func<float, Color> colorForFraction;
         private bool subscribed;
 
-        /// <summary>Monta a barra (fundo + preenchimento) como filha de <paramref name="parent"/>.</summary>
+        private float displayedFraction = 1f;
+        private float targetFraction = 1f;
+
+        /// <summary>
+        /// Monta a barra (fundo + preenchimento) como filha de <paramref name="parent"/>.
+        /// </summary>
+        /// <param name="colorForFraction">
+        /// Opcional: recalcula a cor do preenchimento a cada quadro a partir da fração
+        /// atual — é o que dá à vida o gradiente de alerta perto de zero. Sem isto a barra
+        /// fica na cor fixa de <paramref name="fillColor"/>, como sempre foi.
+        /// </param>
         public static ResourceBar Create(Transform parent, string name, Vector2 size,
-            Vector2 anchoredPosition, Color fillColor, Color backgroundColor)
+            Vector2 anchoredPosition, Color fillColor, Color backgroundColor,
+            Func<float, Color> colorForFraction = null)
         {
             var container = new GameObject(name, typeof(RectTransform));
             container.transform.SetParent(parent, false);
@@ -37,6 +55,8 @@ namespace ProceduralHappy.Combat
             rect.anchoredPosition = anchoredPosition;
 
             var background = container.AddComponent<Image>();
+            background.sprite = HudLayout.RoundedRect;
+            background.type = Image.Type.Sliced;
             background.color = backgroundColor;
             background.raycastTarget = false;
 
@@ -58,11 +78,15 @@ namespace ProceduralHappy.Combat
             fillRect.pivot = new Vector2(0f, 0.5f);
 
             var fillImage = fill.AddComponent<Image>();
+            fillImage.sprite = HudLayout.RoundedRect;
+            fillImage.type = Image.Type.Sliced;
             fillImage.color = fillColor;
             fillImage.raycastTarget = false;
 
             var bar = container.AddComponent<ResourceBar>();
             bar.fillRect = fillRect;
+            bar.fillImage = fillImage;
+            bar.colorForFraction = colorForFraction;
             return bar;
         }
 
@@ -88,7 +112,7 @@ namespace ProceduralHappy.Combat
 
         private void OnResourceChanged(float current, float max)
         {
-            SetFraction(max > 0f ? current / max : 0f);
+            targetFraction = max > 0f ? Mathf.Clamp01(current / max) : 0f;
         }
 
         private void Redraw()
@@ -99,9 +123,25 @@ namespace ProceduralHappy.Combat
             }
 
             OnResourceChanged(source.Current, source.Max);
+            displayedFraction = targetFraction;
+            ApplyFraction(displayedFraction);
         }
 
-        private void SetFraction(float fraction)
+        private void Update()
+        {
+            if (fillRect == null)
+            {
+                return;
+            }
+
+            // Sempre reaplica, mesmo parado no alvo: é o que deixa o gradiente de vida
+            // (quando existe) pulsando perto de zero em vez de congelar na última cor lida.
+            displayedFraction = Mathf.MoveTowards(displayedFraction, targetFraction,
+                Time.deltaTime / SmoothSeconds);
+            ApplyFraction(displayedFraction);
+        }
+
+        private void ApplyFraction(float fraction)
         {
             Vector2 anchorMax = fillRect.anchorMax;
             anchorMax.x = Mathf.Clamp01(fraction);
@@ -111,6 +151,11 @@ namespace ProceduralHappy.Combat
             // reintroduziria uma folga à direita conforme a barra encolhe.
             fillRect.offsetMin = Vector2.zero;
             fillRect.offsetMax = Vector2.zero;
+
+            if (colorForFraction != null)
+            {
+                fillImage.color = colorForFraction(fraction);
+            }
         }
 
         private void Subscribe()

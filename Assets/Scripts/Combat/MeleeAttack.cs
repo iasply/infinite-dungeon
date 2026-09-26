@@ -50,13 +50,14 @@ namespace ProceduralHappy.Combat
                 Vector2 contact = hit.ClosestPoint(center);
 
                 health.TakeDamage(damage);
-                ApplyImpact(hit, attacker, impact);
-
-                Combat.Impact.Play(contact, hit.gameObject, tint, damage);
 
                 // IsDead é lido DEPOIS do dano: é o próprio alvo que sabe se aquele golpe o
                 // matou. O GameObject só é destruído no fim do quadro, então ele ainda responde.
-                Adrenaline.CreditDamage(attacker, damage, health.IsDead);
+                bool killingBlow = health.IsDead;
+
+                ApplyImpact(hit, attacker, impact);
+                Combat.Impact.Play(contact, hit.gameObject, tint, damage, killingBlow);
+                Adrenaline.CreditDamage(attacker, damage, killingBlow);
             }
         }
 

@@ -12,6 +12,9 @@ namespace ProceduralHappy.Combat
         private const float Duration = 0.18f;
         private const int ShardCount = 5;
 
+        /// <summary>Estilhaços de um golpe fatal — mais estouro pro momento que fecha a luta.</summary>
+        private const int BigShardCount = 9;
+
         private Transform ring;
         private Transform[] shards;
         private Vector2[] shardDirections;
@@ -19,7 +22,8 @@ namespace ProceduralHappy.Combat
         private float shardReach;
         private float elapsed;
 
-        public static void Spawn(Vector2 point, Color tint, float strength)
+        /// <param name="big">True num golpe fatal: anel maior, mais estilhaços, mais alcance.</param>
+        public static void Spawn(Vector2 point, Color tint, float strength, bool big = false)
         {
             var go = new GameObject("ImpactBurst");
             go.transform.position = point;
@@ -27,21 +31,24 @@ namespace ProceduralHappy.Combat
             var burst = go.AddComponent<ImpactBurst>();
 
             // Um golpe forte abre um estouro maior. A faixa é estreita de propósito: o que
-            // varia bastante é a trepidação da câmera, não o tamanho do desenho.
-            burst.ringSize = Mathf.Lerp(0.55f, 1.05f, strength);
-            burst.shardReach = Mathf.Lerp(0.30f, 0.65f, strength);
+            // varia bastante é a trepidação da câmera, não o tamanho do desenho — exceto no
+            // golpe fatal, que ganha um teto próprio pra se destacar de qualquer outro.
+            burst.ringSize = Mathf.Lerp(0.55f, big ? 1.35f : 1.05f, strength);
+            burst.shardReach = Mathf.Lerp(0.30f, big ? 0.85f : 0.65f, strength);
 
             burst.ring = CreatePiece(go.transform, "Ring", CombatSprites.Circle, Brighten(tint), 20);
-            burst.shards = new Transform[ShardCount];
-            burst.shardDirections = new Vector2[ShardCount];
+
+            int shardCount = big ? BigShardCount : ShardCount;
+            burst.shards = new Transform[shardCount];
+            burst.shardDirections = new Vector2[shardCount];
 
             // Ângulo inicial aleatório: dois golpes seguidos no mesmo lugar não podem
             // desenhar exatamente a mesma estrela, senão lê como um carimbo repetido.
             float baseAngle = Random.value * 360f;
 
-            for (int i = 0; i < ShardCount; i++)
+            for (int i = 0; i < shardCount; i++)
             {
-                float angle = (baseAngle + i * (360f / ShardCount) + Random.Range(-12f, 12f)) * Mathf.Deg2Rad;
+                float angle = (baseAngle + i * (360f / shardCount) + Random.Range(-12f, 12f)) * Mathf.Deg2Rad;
 
                 burst.shardDirections[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 burst.shards[i] = CreatePiece(go.transform, $"Shard{i}", CombatSprites.Square, Brighten(tint), 21);

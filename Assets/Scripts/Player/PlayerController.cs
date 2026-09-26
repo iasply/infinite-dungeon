@@ -5,8 +5,9 @@ using ProceduralHappy.Combat;
 namespace ProceduralHappy.Player
 {
     /// <summary>
-    /// Movimento top-down simples (WASD / setas). Cria seu próprio visual (um círculo)
-    /// em runtime, então não depende de nenhum prefab ou sprite externo pra funcionar.
+    /// Movimento top-down simples (WASD / setas). Cria seu próprio visual (um círculo
+    /// sombreado, mais um triângulo de mira) em runtime, então não depende de nenhum
+    /// prefab ou sprite externo pra funcionar.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
     public class PlayerController : MonoBehaviour
@@ -14,6 +15,14 @@ namespace ProceduralHappy.Player
         [SerializeField] private float moveSpeed = 6.4f; // 4 * 1.6
         [SerializeField] private float radius = CharacterBody.Radius;
         [SerializeField] private Color color = new Color(0.2f, 0.55f, 0.95f);
+
+        /// <summary>
+        /// Marca pra onde o jogador está apontando. Ela é o mesmo triângulo usado como
+        /// ícone do arco (<see cref="Weapons.WeaponIconSprite"/>) — não é decoração, é
+        /// leitura de jogo: com armas de mira livre, a direção do próximo golpe não é óbvia
+        /// só pela posição do corpo, redondo em qualquer ângulo.
+        /// </summary>
+        private Transform aimMarker;
 
         [Header("Dash (espaço)")]
         [SerializeField] private float dashSpeed = 19f;
@@ -57,9 +66,25 @@ namespace ProceduralHappy.Player
             {
                 sprite = gameObject.AddComponent<SpriteRenderer>();
             }
-            sprite.sprite = CreateCircleSprite();
+            sprite.sprite = CombatSprites.ShadedCircle;
             sprite.color = color;
             sprite.sortingOrder = 2;
+
+            aimMarker = CreateAimMarker();
+        }
+
+        private Transform CreateAimMarker()
+        {
+            var go = new GameObject("AimMarker", typeof(SpriteRenderer));
+            go.transform.SetParent(transform, false);
+            go.transform.localScale = Vector3.one * (radius * 0.9f);
+
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.sprite = CombatSprites.Triangle;
+            renderer.color = Color.Lerp(color, Color.white, 0.5f);
+            renderer.sortingOrder = 3;
+
+            return go.transform;
         }
 
         private void Update()
@@ -67,6 +92,22 @@ namespace ProceduralHappy.Player
             moveInput = ReadMoveInput();
             UpdateFacing();
             HandleDash();
+            UpdateAimMarker();
+        }
+
+        /// <summary>
+        /// Gira e desloca o triângulo pra borda do corpo, na direção atual. Segue
+        /// <see cref="FacingDirection"/> — o mesmo valor que <see cref="FaceTowards"/> muda
+        /// na hora do golpe — então a marca aponta pro golpe que vai sair, não pra onde os
+        /// pés andaram por último.
+        /// </summary>
+        private void UpdateAimMarker()
+        {
+            Vector2 direction = ((Vector2)FacingDirection).normalized;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
+
+            aimMarker.localRotation = Quaternion.Euler(0f, 0f, angle);
+            aimMarker.localPosition = (Vector3)(direction * (radius * 0.85f));
         }
 
         /// <summary>
@@ -220,28 +261,6 @@ namespace ProceduralHappy.Player
             }
 
             rb.linearVelocity = moveInput * (moveSpeed * armorFactor);
-        }
-
-        private Sprite CreateCircleSprite()
-        {
-            const int size = 32;
-            var texture = new Texture2D(size, size);
-            var pixels = new Color[size * size];
-            float r = size / 2f;
-            Vector2 center = new Vector2(r, r);
-
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dist = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center);
-                    pixels[y * size + x] = dist <= r ? Color.white : Color.clear;
-                }
-            }
-
-            texture.SetPixels(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
     }
 }

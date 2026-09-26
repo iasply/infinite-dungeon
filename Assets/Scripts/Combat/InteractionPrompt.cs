@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using ProceduralHappy.UI;
@@ -9,9 +10,9 @@ namespace ProceduralHappy.Combat
     /// Ficha do item que está no chão ao alcance: o que ele é, quanto ele rende, e o que
     /// você daria em troca. Aparece sozinha ao chegar perto e some ao sair.
     ///
-    /// O quadrado colorido à esquerda é o lugar da arte do item. Enquanto ela não existe,
-    /// ele mostra a cor da arma — que é a mesma que o inimigo vestia e a mesma do flash do
-    /// golpe, então já funciona como identificação.
+    /// O ícone à esquerda vem do próprio <see cref="InteractionOffer"/> (a mesma forma do
+    /// item no chão) e a cor é a da arma/armadura — a mesma que o inimigo vestia e a mesma
+    /// do flash do golpe, então já funciona como identificação sem precisar ler o texto.
     ///
     /// Mesmo arranjo da ResourceBar e do WeaponLabel: só redesenha quando o
     /// <see cref="IInteractionProbe"/> avisa. Não tem Update.
@@ -21,15 +22,18 @@ namespace ProceduralHappy.Combat
     {
         private const float SwatchSize = 46f;
         private const float Padding = 10f;
+        private const float EnterSeconds = 0.12f;
 
         private IInteractionProbe probe;
         private bool subscribed;
 
         private GameObject panel;
+        private CanvasGroup panelGroup;
         private Image swatch;
         private Text title;
         private Text stats;
         private Text hint;
+        private Coroutine entering;
 
         public static InteractionPrompt Create(Transform parent, Vector2 size, float bottomMargin, Font font)
         {
@@ -51,11 +55,14 @@ namespace ProceduralHappy.Combat
             HudLayout.Stretch(panel.GetComponent<RectTransform>());
 
             var background = panel.AddComponent<Image>();
+            background.sprite = HudLayout.RoundedRect;
+            background.type = Image.Type.Sliced;
             background.color = new Color(0f, 0f, 0f, 0.72f);
             background.raycastTarget = false;
 
             var prompt = root.AddComponent<InteractionPrompt>();
             prompt.panel = panel;
+            prompt.panelGroup = panel.AddComponent<CanvasGroup>();
             prompt.Build(panel.transform, size, font);
             prompt.Hide();
 
@@ -94,8 +101,8 @@ namespace ProceduralHappy.Combat
 
         private static Image CreateSwatch(Transform parent)
         {
-            // moldura clara + preenchimento colorido: o preenchimento é o que vira a arte
-            // do item quando ela existir, e a moldura faz ele se destacar do painel preto.
+            // moldura clara + preenchimento com o ícone do item: a moldura só faz ele se
+            // destacar do painel preto por trás.
             var frame = new GameObject("ItemIcon", typeof(RectTransform));
             frame.transform.SetParent(parent, false);
 
@@ -159,13 +166,41 @@ namespace ProceduralHappy.Combat
 
             InteractionOffer target = offer.Value;
 
+            swatch.sprite = target.Icon;
             swatch.color = target.Tint;
             title.text = target.Name;
             title.color = target.Tint;
             stats.text = target.Details;
             hint.text = target.Action;
 
+            bool wasHidden = !panel.activeSelf;
             panel.SetActive(true);
+
+            if (wasHidden)
+            {
+                if (entering != null)
+                {
+                    StopCoroutine(entering);
+                }
+
+                entering = StartCoroutine(Enter());
+            }
+        }
+
+        /// <summary>Esmaece a ficha pra dentro ao aparecer — sem isto ela só piscava na tela.</summary>
+        private IEnumerator Enter()
+        {
+            float elapsed = 0f;
+            panelGroup.alpha = 0f;
+
+            while (elapsed < EnterSeconds)
+            {
+                elapsed += Time.deltaTime;
+                panelGroup.alpha = Mathf.Clamp01(elapsed / EnterSeconds);
+                yield return null;
+            }
+
+            panelGroup.alpha = 1f;
         }
 
         private void Hide()

@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using ProceduralHappy.Combat;
 using ProceduralHappy.Gear;
 using ProceduralHappy.UI;
 using ProceduralHappy.Weapons;
@@ -57,12 +59,18 @@ namespace ProceduralHappy.Game
             public string Description;
         }
 
+        private const float AnimateSeconds = 0.14f;
+        private const float OpenScale = 0.92f;
+
         private readonly List<Row> rows = new List<Row>();
 
         private GameObject overlay;
+        private CanvasGroup overlayGroup;
+        private RectTransform panelRect;
         private Text header;
         private Text hint;
         private Font font;
+        private bool everShown;
 
         public bool IsOpen => overlay != null && overlay.activeSelf;
 
@@ -81,7 +89,8 @@ namespace ProceduralHappy.Game
             var overlay = new GameObject("Overlay", typeof(RectTransform));
             overlay.transform.SetParent(root.transform, false);
             HudLayout.Stretch(overlay.GetComponent<RectTransform>());
-            overlay.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.82f);
+            overlay.AddComponent<Image>().color = UITheme.Overlay;
+            arsenal.overlayGroup = overlay.AddComponent<CanvasGroup>();
 
             arsenal.overlay = overlay;
             arsenal.Build(overlay.transform, columnWidth, buttonColor);
@@ -95,9 +104,56 @@ namespace ProceduralHappy.Game
             Refresh();
             overlay.SetActive(true);
             transform.SetAsLastSibling(); // por cima de tudo que existir no canvas
+            everShown = true;
+
+            StopAllCoroutines();
+            StartCoroutine(Animate(opening: true));
         }
 
-        public void Hide() => overlay.SetActive(false);
+        public void Hide()
+        {
+            // A primeira chamada, logo depois de montar o painel, só precisa desligar —
+            // animar um fechamento que ninguém viu abrir seria uma piscada sem sentido.
+            if (!everShown)
+            {
+                overlay.SetActive(false);
+                return;
+            }
+
+            StopAllCoroutines();
+            StartCoroutine(Animate(opening: false));
+        }
+
+        /// <summary>
+        /// Abre com um pop sutil (cresce um pouco enquanto some o esmaecimento) e fecha ao
+        /// contrário. Antes o painel só aparecia/sumia de um quadro pro outro — funcional,
+        /// mas qualquer troca de tela no jogo merece um instante pra ler como transição.
+        /// </summary>
+        private IEnumerator Animate(bool opening)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < AnimateSeconds)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / AnimateSeconds);
+                float eased = opening ? 1f - (1f - t) * (1f - t) : t * t;
+                float progress = opening ? eased : 1f - eased;
+
+                overlayGroup.alpha = progress;
+                panelRect.localScale = Vector3.one * Mathf.Lerp(OpenScale, 1f, progress);
+
+                yield return null;
+            }
+
+            overlayGroup.alpha = opening ? 1f : 0f;
+            panelRect.localScale = Vector3.one * (opening ? 1f : OpenScale);
+
+            if (!opening)
+            {
+                overlay.SetActive(false);
+            }
+        }
 
         private void Build(Transform parent, float columnWidth, Color buttonColor)
         {
@@ -111,14 +167,17 @@ namespace ProceduralHappy.Game
             var panel = new GameObject("Panel", typeof(RectTransform));
             panel.transform.SetParent(parent, false);
 
-            var panelRect = panel.GetComponent<RectTransform>();
+            panelRect = panel.GetComponent<RectTransform>();
             panelRect.anchorMin = new Vector2(0.5f, 0.5f);
             panelRect.anchorMax = new Vector2(0.5f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
             panelRect.sizeDelta = new Vector2(width, height);
             panelRect.anchoredPosition = Vector2.zero;
 
-            panel.AddComponent<Image>().color = new Color(0.06f, 0.07f, 0.10f, 1f);
+            var panelImage = panel.AddComponent<Image>();
+            panelImage.sprite = HudLayout.RoundedRect;
+            panelImage.type = Image.Type.Sliced;
+            panelImage.color = UITheme.Panel;
 
             header = CreateText(panel.transform, "Header", 24, FontStyle.Bold, TextAnchor.MiddleCenter,
                 Padding, width - Padding * 2f, -Padding, HeaderHeight);
@@ -153,6 +212,7 @@ namespace ProceduralHappy.Game
                 row.Tint = weapon.Tint;
                 row.Label = weapon.DisplayName;
                 row.Description = Describe(weapon);
+                row.Swatch.sprite = WeaponIconSprite.Flat(weapon.Kind);
                 row.Button.onClick.AddListener(() => { WeaponLoadout.Choose(weapon); Refresh(); });
             }
         }
@@ -169,6 +229,7 @@ namespace ProceduralHappy.Game
                 row.Tint = armor.Tint;
                 row.Label = armor.DisplayName;
                 row.Description = Describe(armor);
+                row.Swatch.sprite = CombatSprites.Ring;
                 row.Button.onClick.AddListener(() => { ArmorVault.Choose(armor); Refresh(); });
             }
         }
@@ -186,6 +247,8 @@ namespace ProceduralHappy.Game
             rect.anchoredPosition = new Vector2(x, y);
 
             var background = go.AddComponent<Image>();
+            background.sprite = HudLayout.RoundedRect;
+            background.type = Image.Type.Sliced;
 
             var button = go.AddComponent<Button>();
             button.targetGraphic = background;
@@ -232,11 +295,14 @@ namespace ProceduralHappy.Game
             rect.anchoredPosition = new Vector2(0f, Padding);
 
             var image = go.AddComponent<Image>();
+            image.sprite = HudLayout.RoundedRect;
+            image.type = Image.Type.Sliced;
             image.color = color;
 
             var button = go.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(Hide);
+            HudLayout.ApplyButtonColors(button, color);
 
             Text label = CreateText(go.transform, "Label", 18, FontStyle.Bold, TextAnchor.MiddleCenter,
                 0f, 200f, 0f, FooterHeight);

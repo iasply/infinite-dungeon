@@ -193,7 +193,14 @@ namespace ProceduralHappy.Enemy
             }
 
             var context = new AbilityContext(gameObject, this, DirectionToPlayer(), tileSize, weapon);
-            AbilityCatalog.For(weapon).Execute(context);
+
+            // Só o chefe sorteia entre dois golpes especiais — o comum sempre usa o mesmo,
+            // que já é rápido de resolver e não precisa de variedade.
+            ISpecialAbility ability = Boss != null
+                ? BossMoveset.Random(weapon.Kind)
+                : AbilityCatalog.For(weapon);
+
+            ability.Execute(context);
 
             cooldownTimer = weapon.Cooldown * 2f;
             return true;

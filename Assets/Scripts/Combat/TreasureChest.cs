@@ -44,7 +44,8 @@ namespace ProceduralHappy.Combat
             "Baú do tesouro",
             Gold,
             "alguma coisa útil lá dentro",
-            "[E]  abrir");
+            "[E]  abrir",
+            CombatSprites.Square);
 
         public override void Use(IEquipmentHolder holder)
         {

@@ -20,9 +20,10 @@ namespace ProceduralHappy.Game
     {
         [SerializeField] private string title = "PROCEDURAL HAPPY";
         [SerializeField] private Vector2 buttonSize = new Vector2(260f, 56f);
-        [SerializeField] private Color backgroundColor = new Color(0.07f, 0.08f, 0.11f, 1f);
-        [SerializeField] private Color buttonColor = new Color(0.2f, 0.55f, 0.95f);
+        [SerializeField] private Color backgroundColor = UITheme.Background;
+        [SerializeField] private Color buttonColor = UITheme.Accent;
         [SerializeField] private float arsenalColumnWidth = 360f;
+        [SerializeField] private float statsPanelWidth = 380f;
 
         // A pilha do topo, de cima para baixo. Separadas o bastante para o bloco de
         // resultado (duas linhas) caber inteiro acima do primeiro botão.
@@ -33,6 +34,7 @@ namespace ProceduralHappy.Game
 
         private Font font;
         private ArsenalPanel arsenal;
+        private StatsPanel stats;
 
         private void Start()
         {
@@ -54,16 +56,21 @@ namespace ProceduralHappy.Game
             float step = buttonSize.y + 16f;
             CreateButton(root, "Jogar", new Vector2(0f, FirstButtonY), StartGame);
             CreateButton(root, "Meu arsenal", new Vector2(0f, FirstButtonY - step), OpenArsenal);
-            CreateButton(root, "Sair", new Vector2(0f, FirstButtonY - step * 2f), QuitGame);
+            CreateButton(root, "Estatísticas", new Vector2(0f, FirstButtonY - step * 2f), OpenStats);
+            CreateButton(root, "Sair", new Vector2(0f, FirstButtonY - step * 3f), QuitGame);
 
             // por último: fica por cima dos botões quando aberto
             arsenal = ArsenalPanel.Create(root, arsenalColumnWidth, font, buttonColor);
+            stats = StatsPanel.Create(root, statsPanelWidth, font, buttonColor);
         }
 
         private void OpenArsenal() => arsenal.Show();
 
+        private void OpenStats() => stats.Show();
+
         private void StartGame()
         {
+            GameStats.AddGameStarted();
             LastGameResult.Value = GameResult.None;
             SceneManager.LoadScene(GameScenes.Level);
         }
@@ -195,11 +202,14 @@ namespace ProceduralHappy.Game
             Center(go.GetComponent<RectTransform>(), position, buttonSize);
 
             var image = go.AddComponent<Image>();
+            image.sprite = HudLayout.RoundedRect;
+            image.type = Image.Type.Sliced;
             image.color = buttonColor;
 
             var button = go.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(onClick);
+            HudLayout.ApplyButtonColors(button, buttonColor);
 
             var labelText = CreateLabel(go.transform, label, 26, FontStyle.Bold, Color.white, Vector2.zero, buttonSize);
             HudLayout.Stretch(labelText.rectTransform);
