@@ -1,6 +1,7 @@
 using UnityEngine;
 using ProceduralHappy.Abilities;
 using ProceduralHappy.Combat;
+using ProceduralHappy.Player;
 using ProceduralHappy.Room;
 using ProceduralHappy.Weapons;
 
@@ -19,10 +20,6 @@ namespace ProceduralHappy.Enemy
     {
         [SerializeField] private float tileSize = 1f;
 
-        [Header("Detecção (usada por quem ataca de longe)")]
-        [Tooltip("Em blocos. Quem atira enxerga (e atira) até aqui, ou até onde a flecha dele alcança — o que for menor.")]
-        [SerializeField] private float detectionRange = 13f;
-
         private static readonly BoxHitStrategy BoxHit = new BoxHitStrategy();
         private static readonly ProjectileStrategy Ranged = new ProjectileStrategy();
 
@@ -36,6 +33,12 @@ namespace ProceduralHappy.Enemy
         private EnemyLunge lunge;
         private float cooldownTimer;
         private Vector2 moveDirection;
+
+        // O que ele sabe sobre o jogador: para onde ele anda e se está num dash.
+        private Rigidbody2D playerBody;
+        private PlayerController playerController;
+        private bool playerWasDashing;
+        private float dashReactionAt = -1f;
 
         private WeaponDefinition weapon;
         private float chaseSpeed;
@@ -85,6 +88,12 @@ namespace ProceduralHappy.Enemy
             GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
             player = playerObject != null ? playerObject.transform : null;
 
+            if (playerObject != null)
+            {
+                playerBody = playerObject.GetComponent<Rigidbody2D>();
+                playerController = playerObject.GetComponent<PlayerController>();
+            }
+
             // o inimigo é filho do RoomRuntime, que é quem monta o mapa de custo da sala
             pathfinder = GetComponentInParent<RoomPathfinder>();
 
@@ -94,6 +103,7 @@ namespace ProceduralHappy.Enemy
             {
                 lunge.Target = player;
                 lunge.Bursts = EnemyArsenal.LungeBursts(weapon);
+                lunge.Predict = PredictPlayerPosition;
             }
         }
 
@@ -108,9 +118,11 @@ namespace ProceduralHappy.Enemy
                 return;
             }
 
+            ReactToPlayerDash();
+
             IEnemyAttackStrategy strategy = Strategy;
             float distance = Vector2.Distance(transform.position, player.position);
-            float engageRange = strategy.GetEngageRange(weapon, tileSize, detectionRange);
+            float engageRange = strategy.GetEngageRange(weapon, tileSize, Game.Cheats.SightRange.Value);
 
             moveDirection = DecideMovement(strategy, distance, engageRange);
 
@@ -140,7 +152,10 @@ namespace ProceduralHappy.Enemy
 
             if (stamina.TrySpend(weapon.StaminaCost))
             {
-                var context = new EnemyAttackContext(gameObject, this, transform.position, DirectionToPlayer(), tileSize);
+                // Quem atira de longe mira onde o jogador VAI estar quando a flecha chegar;
+                // o golpe de perto sai direto nele, senão a meia lua sairia torta.
+                Vector2 aim = weapon.IsRanged ? ArrowAimDirection(distance) : DirectionToPlayer();
+                var context = new EnemyAttackContext(gameObject, this, transform.position, aim, tileSize);
                 strategy.Execute(context, weapon);
                 cooldownTimer = weapon.Cooldown;
             }
@@ -171,7 +186,8 @@ namespace ProceduralHappy.Enemy
             // própria arma. Se é a hora ou não, quem decide é o componente.
             if (lunge != null && !weapon.IsRanged)
             {
-                lunge.TryStart(DirectionToPlayer(), distance, tileSize);
+                Vector2 lungeAim = PredictPlayerPosition(EnemyLunge.LeadTime(distance)) - (Vector2)transform.position;
+                lunge.TryStart(lungeAim.sqrMagnitude > 0.0001f ? lungeAim : DirectionToPlayer(), distance, tileSize);
             }
 
             return ChaseDirection();
@@ -252,6 +268,78 @@ namespace ProceduralHappy.Enemy
             }
 
             return DirectionToPlayer();
+        }
+
+        /// <summary>
+        /// Onde o jogador estará daqui a <paramref name="seconds"/>. Em dash, ele sabe que o
+        /// impulso é curto e para de projetar quando acaba (o dash dura 0,15s; projetar além
+        /// mandaria o tiro para o outro lado da sala). Andando, projeta a velocidade atual.
+        /// </summary>
+        private Vector2 PredictPlayerPosition(float seconds)
+        {
+            Vector2 position = player.position;
+            if (playerBody == null)
+            {
+                return position;
+            }
+
+            Vector2 velocity = playerBody.linearVelocity;
+            bool dashing = playerController != null && playerController.IsDashing;
+            float horizon = Mathf.Min(seconds, Game.Cheats.AimLeadMax.Value);
+
+            if (dashing)
+            {
+                // o dash em curso até o fim, e depois ele para (ou volta a andar devagar)
+                float dashLeft = Mathf.Min(horizon, playerController.DashRemaining);
+                return position + velocity * (dashLeft * Game.Cheats.AimLead.Value);
+            }
+
+            return position + velocity * (horizon * Game.Cheats.AimLead.Value);
+        }
+
+        private Vector2 ArrowAimDirection(float distance)
+        {
+            float flight = weapon.ProjectileSpeed > 0.01f ? distance / weapon.ProjectileSpeed : 0f;
+            Vector2 toPoint = PredictPlayerPosition(flight) - (Vector2)transform.position;
+            return toPoint.sqrMagnitude > 0.0001f ? toPoint.normalized : DirectionToPlayer();
+        }
+
+        /// <summary>
+        /// Consciência do dash do jogador. O dash gasta fôlego e deixa o jogador sem a
+        /// esquiva por um instante — quando ele ACABA, quem estiver perto reage depois de
+        /// um tempinho (sorteado) e fecha: a recarga do golpe cai e a arrancada fica
+        /// pronta. Dar dash passa a ter um custo de posição, não só de estamina.
+        /// </summary>
+        private void ReactToPlayerDash()
+        {
+            if (playerController == null)
+            {
+                return;
+            }
+
+            bool dashing = playerController.IsDashing;
+
+            if (playerWasDashing && !dashing)
+            {
+                float distance = Vector2.Distance(transform.position, player.position);
+                if (distance <= Game.Cheats.DashPunishRange.Value * tileSize)
+                {
+                    dashReactionAt = Time.time + Random.Range(Mathf.Min(0.05f, Game.Cheats.DashReaction.Value), Game.Cheats.DashReaction.Value);
+                }
+            }
+
+            playerWasDashing = dashing;
+
+            if (dashReactionAt > 0f && Time.time >= dashReactionAt)
+            {
+                dashReactionAt = -1f;
+                cooldownTimer = Mathf.Min(cooldownTimer, 0.15f);
+
+                if (lunge != null && !weapon.IsRanged)
+                {
+                    lunge.Punish();
+                }
+            }
         }
 
         private Vector2 DirectionToPlayer()

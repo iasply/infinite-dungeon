@@ -49,8 +49,6 @@ namespace ProceduralHappy.Enemy
         /// larga de propósito: um intervalo fixo viraria ritmo decorado, e numa sala com
         /// vários inimigos todos arrancariam juntos.
         /// </summary>
-        private const float MinInterval = 3.5f;
-        private const float MaxInterval = 7f;
 
         /// <summary>
         /// Distância (em blocos) em que a arrancada faz sentido. Perto demais ela não
@@ -58,9 +56,15 @@ namespace ProceduralHappy.Enemy
         /// caminho, gastando o aviso à toa.
         /// </summary>
         private const float MinTiles = 1.5f;
-        private const float MaxTiles = 7f;
 
         private const float TrailInterval = 0.03f;
+
+        /// <summary>Espera sorteada entre arrancadas, nos valores do menu de cheats.</summary>
+        private static float NextInterval()
+        {
+            float min = Game.Cheats.LungeMinInterval.Value;
+            return Random.Range(min, Mathf.Max(min, Game.Cheats.LungeMaxInterval.Value));
+        }
 
         /// <summary>Comprimento do risco de aviso, em blocos — mais ou menos onde ela acaba.</summary>
         private const float TellLength = 1.8f;
@@ -94,6 +98,25 @@ namespace ProceduralHappy.Enemy
         /// </summary>
         public Transform Target { get; set; }
 
+        /// <summary>
+        /// Onde o alvo estará daqui a N segundos. Opcional: com ele, o impulso mira à
+        /// frente de quem se move em vez de onde a pessoa ESTAVA — e é isso que faz correr
+        /// em linha reta ou dar dash deixar de ser uma esquiva garantida.
+        /// </summary>
+        public System.Func<float, Vector2> Predict { get; set; }
+
+        /// <summary>Tempo que o impulso leva para chegar, para quem mira calcular a antecipação.</summary>
+        public static float LeadTime(float distance) => WindupSeconds + Mathf.Min(DashSeconds, distance / DashSpeed);
+
+        /// <summary>
+        /// O jogador acabou de gastar um dash: a próxima arrancada fica disponível já, sem
+        /// esperar o intervalo. Ele está sem fôlego e sem o impulso — é a hora de apertar.
+        /// </summary>
+        public void Punish()
+        {
+            readyAt = Mathf.Min(readyAt, Time.time + 0.1f);
+        }
+
         /// <summary>True enquanto a arrancada manda no corpo: quem dirige o inimigo espera.</summary>
         public bool IsBusy => windupRemaining > 0f || dashRemaining > 0f;
 
@@ -105,7 +128,7 @@ namespace ProceduralHappy.Enemy
 
             // Já nasce esperando: sem isto, todo inimigo da sala arrancaria no primeiro
             // quadro em que enxergasse o jogador.
-            readyAt = Time.time + Random.Range(MinInterval, MaxInterval);
+            readyAt = Time.time + NextInterval();
         }
 
         /// <summary>
@@ -121,7 +144,7 @@ namespace ProceduralHappy.Enemy
             }
 
             float tiles = tileSize > 0.0001f ? distance / tileSize : distance;
-            if (tiles < MinTiles || tiles > MaxTiles)
+            if (tiles < MinTiles || tiles > Game.Cheats.LungeRange.Value)
             {
                 return false;
             }
@@ -214,7 +237,8 @@ namespace ProceduralHappy.Enemy
                 return direction;
             }
 
-            Vector2 toTarget = (Vector2)Target.position - (Vector2)transform.position;
+            Vector2 aimPoint = Predict != null ? Predict(FollowUpWindupSeconds + DashSeconds * 0.5f) : (Vector2)Target.position;
+            Vector2 toTarget = aimPoint - (Vector2)transform.position;
             return toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : direction;
         }
 
@@ -237,7 +261,7 @@ namespace ProceduralHappy.Enemy
             dashRemaining = 0f;
             burstsLeft = 0;
             body.linearVelocity = Vector2.zero;
-            readyAt = Time.time + Random.Range(MinInterval, MaxInterval);
+            readyAt = Time.time + NextInterval();
 
             HideTell();
         }

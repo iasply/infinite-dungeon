@@ -50,7 +50,7 @@ namespace ProceduralHappy.Enemy
         /// </summary>
         public static WeaponDefinition ForEnemy(WeaponDefinition weapon) =>
             weapon.Scaled(DamageMultiplier, CooldownMultiplier, StaminaMultiplier, ProjectileSpeedMultiplier,
-                keepControlEffects: false);
+                keepControlEffects: false, projectileLifetimeMultiplier: Game.Cheats.ArrowLifetime.Value);
 
         /// <summary>
         /// Velocidade de perseguição de quem carrega esta arma. Fica aqui e não na

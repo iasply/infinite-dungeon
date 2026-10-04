@@ -495,7 +495,12 @@ namespace ProceduralHappy.Room
 
             var collider = go.AddComponent<CircleCollider2D>();
             collider.isTrigger = false; // sólido: bate em parede e no player ao perseguir
-            collider.radius = CharacterBody.Radius; // mesmo corpo do jogador: cabe onde ele cabe
+            // Mesmo corpo do jogador: cabe onde ele cabe. O chefe cresce na tela, mas o
+            // colisor tem um teto — o diâmetro nunca passa de 90% de um bloco, senão ele
+            // não atravessa corredor de 1 bloco por onde o pathfinder o manda e fica preso
+            // onde um inimigo comum passaria.
+            float maxRadius = TileSize * 0.45f / Mathf.Max(scale, 1f);
+            collider.radius = Mathf.Min(CharacterBody.Radius, maxRadius);
 
             var rb = go.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0f;

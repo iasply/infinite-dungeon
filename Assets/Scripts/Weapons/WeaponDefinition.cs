@@ -71,7 +71,8 @@ namespace ProceduralHappy.Weapons
         /// de um inimigo do que na do jogador, sem duplicar o catálogo.
         /// </summary>
         public WeaponDefinition Scaled(float damageMultiplier, float cooldownMultiplier,
-            float staminaMultiplier, float projectileSpeedMultiplier, bool keepControlEffects)
+            float staminaMultiplier, float projectileSpeedMultiplier, bool keepControlEffects,
+            float projectileLifetimeMultiplier = 1f)
         {
             return new WeaponDefinition(
                 Kind, Variant, DisplayName,
@@ -80,7 +81,7 @@ namespace ProceduralHappy.Weapons
                 StaminaCost * staminaMultiplier,
                 ReachTiles, WidthTiles, EngageRangeTiles,
                 ProjectileSpeed * projectileSpeedMultiplier,
-                ProjectileLifetime,
+                ProjectileLifetime * projectileLifetimeMultiplier,
                 Tint,
                 keepControlEffects ? StunSeconds : 0f,
                 keepControlEffects ? KnockbackForce : 0f);

@@ -47,6 +47,9 @@ namespace ProceduralHappy.Player
         /// <summary>True enquanto o impulso do dash está mandando no corpo.</summary>
         public bool IsDashing => dashRemaining > 0f;
 
+        /// <summary>Segundos que faltam para o impulso do dash acabar (0 fora do dash). Os inimigos usam para antecipar onde ele para.</summary>
+        public float DashRemaining => Mathf.Max(0f, dashRemaining);
+
         /// <summary>
         /// True enquanto uma habilidade especial está empurrando o Rigidbody por conta
         /// própria (o dash da espada, a investida do martelo). Sem isto, o FixedUpdate abaixo

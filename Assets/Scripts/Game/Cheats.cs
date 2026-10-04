@@ -76,6 +76,112 @@ namespace ProceduralHappy.Game
                 () => RegenerateLevelKey, v => Save(RegenerateKey, RegenerateLevelKey = v)),
         };
 
+        /// <summary>
+        /// Um número que dá para ajustar no menu de cheats. Fora do Editor/Development
+        /// Build o valor é sempre o padrão e nunca lê nem grava PlayerPrefs — o jogo de
+        /// mercado roda exatamente com os números de fábrica.
+        /// </summary>
+        public sealed class Tunable
+        {
+            public readonly string Name;
+            public readonly string Description;
+            public readonly string Unit;
+            public readonly float Default;
+            public readonly float Min;
+            public readonly float Max;
+            public readonly float Step;
+
+            private readonly string key;
+
+            /// <summary>Valor atual, em cache: é lido todo quadro pela IA, e PlayerPrefs a cada leitura seria caro.</summary>
+            public float Value { get; private set; }
+
+            public Tunable(string id, string name, string description, string unit,
+                float defaultValue, float min, float max, float step)
+            {
+                key = "ProceduralHappy.Tune." + id;
+                Name = name;
+                Description = description;
+                Unit = unit;
+                Default = defaultValue;
+                Min = min;
+                Max = max;
+                Step = step;
+                Value = Available ? Clamp(PlayerPrefs.GetFloat(key, defaultValue)) : defaultValue;
+            }
+
+            public void Set(float value)
+            {
+                Value = Clamp(value);
+
+                if (Available)
+                {
+                    PlayerPrefs.SetFloat(key, Value);
+                    PlayerPrefs.Save();
+                }
+            }
+
+            public void Reset() => Set(Default);
+
+            public void Nudge(int direction) => Set(Value + direction * Step);
+
+            private float Clamp(float value) =>
+                Mathf.Clamp(Mathf.Round(value / Step) * Step, Min, Max);
+        }
+
+        // --- IA dos inimigos: os números da seção "IA" do menu -----------------------------
+
+        /// <summary>Até onde o arqueiro enxerga o jogador.</summary>
+        public static readonly Tunable SightRange = new Tunable("SightRange", "Visão do arqueiro",
+            "até onde ele enxerga e atira", "blocos", 20f, 5f, 40f, 1f);
+
+        /// <summary>Quanto tempo a flecha do inimigo voa, em relação ao normal. Vale a partir do próximo inimigo gerado.</summary>
+        public static readonly Tunable ArrowLifetime = new Tunable("ArrowLifetime", "Duração da flecha",
+            "multiplicador (vale p/ novos inimigos)", "x", 1.6f, 1f, 3f, 0.1f);
+
+        /// <summary>Fração da antecipação de mira aplicada. 0 = mira onde você está; 1 = mira perfeita.</summary>
+        public static readonly Tunable AimLead = new Tunable("AimLead", "Mira antecipada",
+            "0 = mira onde você está, 1 = perfeita", "", 0.85f, 0f, 1f, 0.05f);
+
+        /// <summary>Quanto à frente, no máximo, o inimigo projeta o seu movimento.</summary>
+        public static readonly Tunable AimLeadMax = new Tunable("AimLeadMax", "Antecipação máxima",
+            "o quanto à frente ele projeta", "s", 0.6f, 0.1f, 1.5f, 0.1f);
+
+        /// <summary>Distância máxima em que o corpo a corpo faz a arrancada.</summary>
+        public static readonly Tunable LungeRange = new Tunable("LungeRange", "Alcance da arrancada",
+            "distância máxima para arrancar", "blocos", 10f, 3f, 20f, 1f);
+
+        /// <summary>Menor espera entre arrancadas.</summary>
+        public static readonly Tunable LungeMinInterval = new Tunable("LungeMinInterval", "Arrancada: espera mín.",
+            "menor tempo entre arrancadas", "s", 2.2f, 0.5f, 8f, 0.1f);
+
+        /// <summary>Maior espera entre arrancadas.</summary>
+        public static readonly Tunable LungeMaxInterval = new Tunable("LungeMaxInterval", "Arrancada: espera máx.",
+            "maior tempo entre arrancadas", "s", 4.5f, 0.5f, 12f, 0.1f);
+
+        /// <summary>Raio em que os inimigos punem o fim do dash do jogador. 0 desliga.</summary>
+        public static readonly Tunable DashPunishRange = new Tunable("DashPunishRange", "Punir dash: alcance",
+            "0 = ignoram o seu dash", "blocos", 7f, 0f, 15f, 1f);
+
+        /// <summary>Maior atraso (sorteado) entre o fim do dash do jogador e a reação do inimigo.</summary>
+        public static readonly Tunable DashReaction = new Tunable("DashReaction", "Punir dash: reação",
+            "maior atraso para reagir", "s", 0.2f, 0.05f, 1f, 0.05f);
+
+        public static readonly Tunable[] AllTunables =
+        {
+            SightRange, ArrowLifetime, AimLead, AimLeadMax,
+            LungeRange, LungeMinInterval, LungeMaxInterval,
+            DashPunishRange, DashReaction,
+        };
+
+        public static void ResetTunables()
+        {
+            foreach (Tunable tunable in AllTunables)
+            {
+                tunable.Reset();
+            }
+        }
+
         private static void Save(string key, bool value)
         {
             if (!Available)
