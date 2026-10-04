@@ -42,6 +42,12 @@ namespace ProceduralHappy.Combat
                 return;
             }
 
+            // cheat: só o jogador é poupado, os inimigos continuam levando dano
+            if (ProceduralHappy.Game.Cheats.InfiniteHealth && CompareTag("Player"))
+            {
+                return;
+            }
+
             // A armadura entra aqui, e não na vida máxima: ela desconta o golpe que chega,
             // então quem bate não precisa saber que ela existe.
             if (armor != null)

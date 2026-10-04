@@ -60,10 +60,10 @@ namespace ProceduralHappy.Enemy
         private const float TrailInterval = 0.03f;
 
         /// <summary>Espera sorteada entre arrancadas, nos valores do menu de cheats.</summary>
-        private static float NextInterval()
+        private float NextInterval()
         {
             float min = Game.Cheats.LungeMinInterval.Value;
-            return Random.Range(min, Mathf.Max(min, Game.Cheats.LungeMaxInterval.Value));
+            return Random.Range(min, Mathf.Max(min, Game.Cheats.LungeMaxInterval.Value)) * IntervalScale;
         }
 
         /// <summary>Comprimento do risco de aviso, em blocos — mais ou menos onde ela acaba.</summary>
@@ -104,6 +104,9 @@ namespace ProceduralHappy.Enemy
         /// em linha reta ou dar dash deixar de ser uma esquiva garantida.
         /// </summary>
         public System.Func<float, Vector2> Predict { get; set; }
+
+        /// <summary>Multiplica a espera entre arrancadas (menor = mais frequente). Os chefes usam menos que 1.</summary>
+        public float IntervalScale { get; set; } = 1f;
 
         /// <summary>Tempo que o impulso leva para chegar, para quem mira calcular a antecipação.</summary>
         public static float LeadTime(float distance) => WindupSeconds + Mathf.Min(DashSeconds, distance / DashSpeed);

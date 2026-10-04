@@ -43,6 +43,46 @@ namespace ProceduralHappy.Level
             {
                 RegenerateAndRestart();
             }
+            else if (Cheats.JumpToBossKey && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame)
+            {
+                JumpToBossRoom();
+            }
+        }
+
+        /// <summary>
+        /// Cheat: vai direto para a sala do chefe (a última do caminho), entrando por uma
+        /// das portas dela como se tivesse vindo da sala vizinha. Pula as salas do meio.
+        /// </summary>
+        private void JumpToBossRoom()
+        {
+            foreach (var pair in assembler.Rooms)
+            {
+                if (!pair.Value.IsLastRoom)
+                {
+                    continue;
+                }
+
+                if (pair.Key == currentPosition)
+                {
+                    return; // já está lá
+                }
+
+                currentPosition = pair.Key;
+
+                // entra por uma porta que dê para uma sala existente; sem nenhuma, nasce no centro
+                Vector2Int? entry = null;
+                foreach (Vector2Int direction in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                {
+                    if (assembler.Rooms.ContainsKey(currentPosition + direction))
+                    {
+                        entry = direction;
+                        break;
+                    }
+                }
+
+                BuildRoom(currentPosition, entry);
+                return;
+            }
         }
 
         private void RegenerateAndRestart()

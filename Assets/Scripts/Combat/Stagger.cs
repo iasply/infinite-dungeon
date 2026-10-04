@@ -34,8 +34,12 @@ namespace ProceduralHappy.Combat
             body = GetComponent<Rigidbody2D>();
         }
 
+        /// <summary>Quanto do atordoamento recebido vale. Menor que 1 nos chefes; 0 os torna imunes.</summary>
+        public float StunScale { get; set; } = 1f;
+
         public void Stun(float seconds)
         {
+            seconds *= StunScale;
             if (seconds <= 0f)
             {
                 return;

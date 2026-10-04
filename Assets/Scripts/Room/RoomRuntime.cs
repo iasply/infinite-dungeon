@@ -469,7 +469,11 @@ namespace ProceduralHappy.Room
 
             // ...e com uma das 3 armaduras, as mesmas do jogador. Ela aparece como uma
             // moldura em volta dele: a cor de dentro diz a arma, a de fora diz a armadura.
-            ArmorDefinition armorWorn = ArmorCatalog.Random();
+            // O chefe nunca vem de armadura leve: ela quase não apara, e um chefe que
+            // derrete igual a um inimigo comum não é chefe.
+            ArmorDefinition armorWorn = boss != null
+                ? ArmorCatalog.Get(UnityEngine.Random.value < 0.5f ? ArmorClass.Heavy : ArmorClass.Balanced)
+                : ArmorCatalog.Random();
 
             var go = new GameObject(boss != null
                 ? $"Boss_{boss.DisplayName}"
@@ -533,15 +537,18 @@ namespace ProceduralHappy.Room
             // morte, por mais forte que o golpe final tivesse sido.
             go.AddComponent<DeathFade>();
 
-            WeaponDefinition carried = EnemyArsenal.ForEnemy(weapon);
+            WeaponDefinition carried = boss != null
+                ? EnemyArsenal.ForBoss(weapon, boss)
+                : EnemyArsenal.ForEnemy(weapon);
 
             if (boss != null)
             {
                 // A vida só pode ser ajustada DEPOIS do AddComponent: o Awake do Health roda
                 // no instante em que ele é adicionado, e já enche a barra com o valor padrão.
-                health.SetMaxAndFill(health.Max * boss.HealthMultiplier);
+                health.SetMaxAndFill(health.Max * boss.HealthMultiplier * Cheats.BossHealth.Value);
 
-                carried = carried.Scaled(boss.DamageMultiplier, 1f, 1f, 1f, keepControlEffects: true);
+                // Chefe não fica no chão por muito tempo: o martelo atordoa menos nele.
+                go.GetComponent<Stagger>().StunScale = Cheats.BossStun.Value;
             }
 
             var combat = go.AddComponent<EnemyCombat>();

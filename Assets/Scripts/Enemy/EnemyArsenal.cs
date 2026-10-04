@@ -53,6 +53,16 @@ namespace ProceduralHappy.Enemy
                 keepControlEffects: false, projectileLifetimeMultiplier: Game.Cheats.ArrowLifetime.Value);
 
         /// <summary>
+        /// A arma do chefe. Bem mais perto da do jogador que a do inimigo comum — sem a
+        /// recarga de 1,5x e com dano maior —, e COM o atordoamento/arremesso: o chefe
+        /// controla o jogador de volta. Os números vêm do menu de cheats.
+        /// </summary>
+        public static WeaponDefinition ForBoss(WeaponDefinition weapon, BossDefinition boss) =>
+            weapon.Scaled(Game.Cheats.BossDamage.Value * boss.DamageMultiplier, Game.Cheats.BossCooldown.Value,
+                StaminaMultiplier * 0.6f, 0.9f, keepControlEffects: true,
+                projectileLifetimeMultiplier: Game.Cheats.ArrowLifetime.Value);
+
+        /// <summary>
         /// Velocidade de perseguição de quem carrega esta arma. Fica aqui e não na
         /// WeaponDefinition porque é característica do inimigo, não da arma — o jogador
         /// anda sempre na mesma velocidade, com qualquer arma na mão.

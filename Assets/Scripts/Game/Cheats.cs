@@ -23,6 +23,9 @@ namespace ProceduralHappy.Game
         private const string UnlockKey = "ProceduralHappy.Cheat.UnlockEverything";
         private const string AdrenalineKey = "ProceduralHappy.Cheat.InstantAdrenaline";
         private const string RegenerateKey = "ProceduralHappy.Cheat.RegenerateLevel";
+        private const string JumpBossKey = "ProceduralHappy.Cheat.JumpToBoss";
+        private const string InfiniteHealthKey = "ProceduralHappy.Cheat.InfiniteHealth";
+        private const string InfiniteStaminaKey = "ProceduralHappy.Cheat.InfiniteStamina";
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>Se esta build oferece cheats (Editor e Development Build).</summary>
@@ -47,6 +50,15 @@ namespace ProceduralHappy.Game
 
         /// <summary>Com isto ligado, a tecla R gera uma fase nova do zero durante o jogo.</summary>
         public static bool RegenerateLevelKey = LoadSaved(RegenerateKey);
+
+        /// <summary>Com isto ligado, a tecla B pula direto para a sala do chefe.</summary>
+        public static bool JumpToBossKey = LoadSaved(JumpBossKey);
+
+        /// <summary>Com isto ligado o jogador não perde vida. Nasce desligado.</summary>
+        public static bool InfiniteHealth = LoadSaved(InfiniteHealthKey, defaultOn: false);
+
+        /// <summary>Com isto ligado nada gasta a estamina do jogador. Nasce desligado.</summary>
+        public static bool InfiniteStamina = LoadSaved(InfiniteStaminaKey, defaultOn: false);
 
         /// <summary>Um cheat como o menu o enxerga: nome, descrição e como ler/mudar.</summary>
         public readonly struct Entry
@@ -74,6 +86,12 @@ namespace ProceduralHappy.Game
                 () => InstantAdrenaline, v => Save(AdrenalineKey, InstantAdrenaline = v)),
             new Entry("Tecla R: nova fase", "R gera uma fase nova durante o jogo",
                 () => RegenerateLevelKey, v => Save(RegenerateKey, RegenerateLevelKey = v)),
+            new Entry("Tecla B: ir ao chefe", "B pula direto para a sala do chefe",
+                () => JumpToBossKey, v => Save(JumpBossKey, JumpToBossKey = v)),
+            new Entry("Vida infinita", "o jogador não perde vida",
+                () => InfiniteHealth, v => Save(InfiniteHealthKey, InfiniteHealth = v)),
+            new Entry("Stamina infinita", "ataque e dash não gastam estamina",
+                () => InfiniteStamina, v => Save(InfiniteStaminaKey, InfiniteStamina = v)),
         };
 
         /// <summary>
@@ -167,11 +185,47 @@ namespace ProceduralHappy.Game
         public static readonly Tunable DashReaction = new Tunable("DashReaction", "Punir dash: reação",
             "maior atraso para reagir", "s", 0.2f, 0.05f, 1f, 0.05f);
 
+        // --- Chefes ------------------------------------------------------------------------
+
+        /// <summary>Dano do chefe em relação à arma do jogador (antes do multiplicador de cada chefe). O inimigo comum fica em 0,6.</summary>
+        public static readonly Tunable BossDamage = new Tunable("BossDamage", "Chefe: dano",
+            "fração do dano da arma do jogador", "x", 0.85f, 0.3f, 2f, 0.05f);
+
+        /// <summary>Recarga entre golpes do chefe. O inimigo comum fica em 1,5.</summary>
+        public static readonly Tunable BossCooldown = new Tunable("BossCooldown", "Chefe: recarga",
+            "menor = ataca mais rápido", "x", 1f, 0.4f, 2f, 0.05f);
+
+        /// <summary>Multiplicador da vida do chefe, por cima do de cada chefe.</summary>
+        public static readonly Tunable BossHealth = new Tunable("BossHealth", "Chefe: vida",
+            "multiplica a vida de cada chefe", "x", 1.5f, 0.5f, 4f, 0.1f);
+
+        /// <summary>Multiplicador da velocidade de perseguição do chefe.</summary>
+        public static readonly Tunable BossSpeed = new Tunable("BossSpeed", "Chefe: velocidade",
+            "multiplica a velocidade de perseguição", "x", 1.5f, 0.5f, 3f, 0.1f);
+
+        /// <summary>Fração do atordoamento do martelo que vale contra o chefe. 0 = imune.</summary>
+        public static readonly Tunable BossStun = new Tunable("BossStun", "Chefe: atordoamento",
+            "0 = imune ao martelo, 1 = normal", "x", 0.4f, 0f, 1f, 0.1f);
+
+        /// <summary>Escala do intervalo de arrancada do chefe (menor = mais frequente).</summary>
+        public static readonly Tunable BossLunge = new Tunable("BossLunge", "Chefe: arrancadas",
+            "menor = arranca com mais frequência", "x", 0.6f, 0.2f, 1.5f, 0.1f);
+
+        /// <summary>Abaixo desta fração de vida o chefe entra em fúria. 0 desliga.</summary>
+        public static readonly Tunable EnrageHealth = new Tunable("EnrageHealth", "Fúria: vida abaixo de",
+            "0 = sem fúria", "", 0.5f, 0f, 1f, 0.05f);
+
+        /// <summary>Quanto a fúria acelera o chefe: velocidade, golpes, arrancadas e adrenalina.</summary>
+        public static readonly Tunable EnrageBoost = new Tunable("EnrageBoost", "Fúria: intensidade",
+            "aceleração geral do chefe", "x", 1.4f, 1f, 2.5f, 0.1f);
+
         public static readonly Tunable[] AllTunables =
         {
             SightRange, ArrowLifetime, AimLead, AimLeadMax,
             LungeRange, LungeMinInterval, LungeMaxInterval,
             DashPunishRange, DashReaction,
+            BossDamage, BossCooldown, BossHealth, BossSpeed, BossStun, BossLunge,
+            EnrageHealth, EnrageBoost,
         };
 
         public static void ResetTunables()
@@ -193,7 +247,8 @@ namespace ProceduralHappy.Game
             PlayerPrefs.Save();
         }
 
-        // Padrão ligado nos builds de dev: é o comportamento que o projeto já tinha.
-        private static bool LoadSaved(string key) => Available && PlayerPrefs.GetInt(key, 1) == 1;
+        // Padrão ligado nos builds de dev (o que o projeto já tinha); os de invencibilidade nascem desligados.
+        private static bool LoadSaved(string key, bool defaultOn = true) =>
+            Available && PlayerPrefs.GetInt(key, defaultOn ? 1 : 0) == 1;
     }
 }

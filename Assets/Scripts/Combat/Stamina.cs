@@ -48,6 +48,12 @@ namespace ProceduralHappy.Combat
 
         public bool TrySpend(float amount)
         {
+            // cheat: o jogador gasta sem custo (a barra fica como está)
+            if (ProceduralHappy.Game.Cheats.InfiniteStamina && CompareTag("Player"))
+            {
+                return true;
+            }
+
             if (Current < amount)
             {
                 Denied?.Invoke(amount - Current);

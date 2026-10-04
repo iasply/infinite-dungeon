@@ -104,6 +104,56 @@ namespace ProceduralHappy.Enemy
                 lunge.Target = player;
                 lunge.Bursts = EnemyArsenal.LungeBursts(weapon);
                 lunge.Predict = PredictPlayerPosition;
+
+                if (Boss != null)
+                {
+                    // O chefe fecha a distância mais vezes, e sempre com pelo menos dois impulsos.
+                    lunge.IntervalScale = Game.Cheats.BossLunge.Value;
+                    lunge.Bursts = Mathf.Max(2, lunge.Bursts);
+                }
+            }
+
+            if (Boss != null)
+            {
+                health = GetComponent<Health>();
+                if (health != null)
+                {
+                    health.Changed += OnBossHealthChanged;
+                }
+            }
+        }
+
+        private Health health;
+        private bool enraged;
+
+        /// <summary>Aceleração da fúria: 1 até o chefe cruzar o limite de vida, depois o valor do menu de cheats.</summary>
+        private float Boost => enraged ? Game.Cheats.EnrageBoost.Value : 1f;
+
+        /// <summary>
+        /// Fúria: ao cair abaixo do limite de vida o chefe passa a andar, golpear, arrancar e
+        /// carregar a adrenalina mais depressa. É o que impede a luta de ser a mesma do
+        /// começo ao fim — a segunda metade tem que pedir mais do jogador que a primeira.
+        /// </summary>
+        private void OnBossHealthChanged(float current, float max)
+        {
+            float threshold = Game.Cheats.EnrageHealth.Value;
+            if (enraged || threshold <= 0f || current <= 0f || max <= 0f || current / max > threshold)
+            {
+                return;
+            }
+
+            enraged = true;
+
+            float boost = Game.Cheats.EnrageBoost.Value;
+
+            if (adrenaline != null)
+            {
+                adrenaline.ChargeMultiplier *= boost;
+            }
+
+            if (lunge != null)
+            {
+                lunge.IntervalScale /= boost;
             }
         }
 
@@ -157,7 +207,7 @@ namespace ProceduralHappy.Enemy
                 Vector2 aim = weapon.IsRanged ? ArrowAimDirection(distance) : DirectionToPlayer();
                 var context = new EnemyAttackContext(gameObject, this, transform.position, aim, tileSize);
                 strategy.Execute(context, weapon);
-                cooldownTimer = weapon.Cooldown;
+                cooldownTimer = weapon.Cooldown / Boost;
             }
         }
 
@@ -218,7 +268,7 @@ namespace ProceduralHappy.Enemy
 
             ability.Execute(context);
 
-            cooldownTimer = weapon.Cooldown * 2f;
+            cooldownTimer = weapon.Cooldown * 2f / Boost;
             return true;
         }
 
@@ -248,7 +298,8 @@ namespace ProceduralHappy.Enemy
                 return; // ...e agora é a arrancada
             }
 
-            float speed = chaseSpeed * (armor != null ? armor.MoveSpeedMultiplier : 1f);
+            float speed = chaseSpeed * Boost * (Boss != null ? Game.Cheats.BossSpeed.Value : 1f)
+                          * (armor != null ? armor.MoveSpeedMultiplier : 1f);
             rb.linearVelocity = moveDirection * speed;
         }
 
