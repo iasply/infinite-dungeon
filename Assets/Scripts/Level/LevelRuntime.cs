@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ProceduralHappy.Game;
 using ProceduralHappy.Room;
 
 namespace ProceduralHappy.Level
@@ -9,7 +10,7 @@ namespace ProceduralHappy.Level
     /// Controla a fase jogável: monta a fase inteira uma vez (LevelAssembler), mas só
     /// instancia a sala atual como gameplay (RoomRuntime). Ao o jogador encostar numa
     /// porta, troca para a sala vizinha (se existir) e o reposiciona na porta oposta.
-    /// Pressione R para gerar uma fase nova do zero, sem sair do Play.
+    /// Com os cheats ligados, R gera uma fase nova do zero, sem sair do Play.
     /// </summary>
     [RequireComponent(typeof(LevelAssembler))]
     public class LevelRuntime : MonoBehaviour
@@ -38,7 +39,7 @@ namespace ProceduralHappy.Level
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            if (Cheats.RegenerateLevelKey && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 RegenerateAndRestart();
             }

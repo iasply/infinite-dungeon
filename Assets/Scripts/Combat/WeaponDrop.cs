@@ -66,7 +66,8 @@ namespace ProceduralHappy.Combat
                 : $"dano {Weapon.Damage:0}   ·   {Weapon.Cooldown:0.00}s   ·   {Weapon.StaminaCost:0} est   ·   {Weapon.ReachTiles:0} blocos";
 
             WeaponDefinition inHand = holder.WeaponOfKind(Weapon.Kind);
-            string action = inHand != null ? $"[E]  trocar pelo seu {inHand.DisplayName}" : "[E]  pegar";
+            string action = (inHand != null ? $"[E]  trocar pelo seu {inHand.DisplayName}" : "[E]  equipar")
+                            + "   ·   [F]  guardar no inventário";
 
             return new InteractionOffer(Weapon.DisplayName, Weapon.Tint, stats, action,
                 WeaponIconSprite.Flat(Weapon.Kind));
@@ -85,6 +86,16 @@ namespace ProceduralHappy.Combat
 
             SetWeapon(outgoing);
             WeaponSwapped?.Invoke(this);
+        }
+
+        /// <summary>
+        /// Guarda a arma direto no acervo, sem equipar. Fica a salvo: a perda por morte só
+        /// atinge o que está equipado.
+        /// </summary>
+        public override void UseAlternate(IEquipmentHolder holder)
+        {
+            WeaponVault.Store(new[] { Weapon });
+            Taken?.Invoke(this);
         }
 
         private void SetWeapon(WeaponDefinition weapon)

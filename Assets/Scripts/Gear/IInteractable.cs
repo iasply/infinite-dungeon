@@ -43,5 +43,11 @@ namespace ProceduralHappy.Gear
 
         /// <summary>O que acontece quando o jogador aperta E aqui.</summary>
         void Use(IEquipmentHolder holder);
+
+        /// <summary>
+        /// A segunda ação (tecla F): guardar no inventário em vez de equipar. A maioria das
+        /// coisas não tem, então o padrão é não fazer nada.
+        /// </summary>
+        void UseAlternate(IEquipmentHolder holder) { }
     }
 }

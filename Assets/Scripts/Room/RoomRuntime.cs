@@ -376,10 +376,20 @@ namespace ProceduralHappy.Room
             Destroy(drop.gameObject);
         }
 
+        /// <summary>Mesma ordem do OnWeaponDropTaken: tira da lista antes do Destroy.</summary>
+        private void OnArmorDropTaken(ArmorDrop drop)
+        {
+            armorDrops.Remove(drop);
+            SyncDrops();
+
+            Destroy(drop.gameObject);
+        }
+
         private void SpawnArmorDrop(Vector2Int cell, ArmorDefinition armor)
         {
             ArmorDrop drop = ArmorDrop.Spawn(transform, LocalPosition(cell.x, cell.y), armor);
             drop.ArmorSwapped += _ => SyncDrops();
+            drop.Taken += OnArmorDropTaken;
 
             armorDrops[drop] = cell;
             SyncDrops();

@@ -20,6 +20,9 @@ namespace ProceduralHappy.Combat
         /// <summary>Disparado quando a armadura guardada muda (o jogador trocou pela dele).</summary>
         public event Action<ArmorDrop> ArmorSwapped;
 
+        /// <summary>Disparado quando a armadura sai do chão para o inventário, sem deixar nada no lugar.</summary>
+        public event Action<ArmorDrop> Taken;
+
         public static ArmorDrop Spawn(Transform parent, Vector3 localPosition, ArmorDefinition armor)
         {
             var go = new GameObject($"ArmorDrop_{armor.Class}");
@@ -51,7 +54,8 @@ namespace ProceduralHappy.Combat
                            $"fôlego {Armor.StaminaRegenMultiplier:0.00}x";
 
             ArmorDefinition worn = holder.WornArmor;
-            string action = worn != null ? $"[E]  vestir no lugar da {worn.DisplayName}" : "[E]  vestir";
+            string action = (worn != null ? $"[E]  vestir no lugar da {worn.DisplayName}" : "[E]  vestir")
+                            + "   ·   [F]  guardar no inventário";
 
             return new InteractionOffer(Armor.DisplayName, Armor.Tint, stats, action, CombatSprites.Ring);
         }
@@ -60,6 +64,13 @@ namespace ProceduralHappy.Combat
         {
             SetArmor(holder.SwapArmor(Armor));
             ArmorSwapped?.Invoke(this);
+        }
+
+        /// <summary>Guarda a armadura direto no acervo, sem vestir. Fica a salvo da perda por morte.</summary>
+        public override void UseAlternate(IEquipmentHolder holder)
+        {
+            ArmorVault.Store(Armor);
+            Taken?.Invoke(this);
         }
 
         private void SetArmor(ArmorDefinition armor)

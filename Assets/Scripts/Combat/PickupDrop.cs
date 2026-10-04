@@ -25,6 +25,9 @@ namespace ProceduralHappy.Combat
 
         public abstract void Use(IEquipmentHolder holder);
 
+        /// <summary>Tecla F. Só armas e armaduras sobrescrevem (guardar no inventário).</summary>
+        public virtual void UseAlternate(IEquipmentHolder holder) { }
+
         /// <summary>Monta a parte comum. Chamado pelas fábricas das subclasses.</summary>
         protected void InitializeDrop()
         {

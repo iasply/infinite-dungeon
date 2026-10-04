@@ -35,6 +35,7 @@ namespace ProceduralHappy.Game
         private Font font;
         private ArsenalPanel arsenal;
         private StatsPanel stats;
+        private CheatsPanel cheats;
 
         private void Start()
         {
@@ -59,9 +60,41 @@ namespace ProceduralHappy.Game
             CreateButton(root, "Estatísticas", new Vector2(0f, FirstButtonY - step * 2f), OpenStats);
             CreateButton(root, "Sair", new Vector2(0f, FirstButtonY - step * 3f), QuitGame);
 
+            Button cheatsButton = Cheats.Available ? CreateCheatsButton(root) : null;
+
             // por último: fica por cima dos botões quando aberto
             arsenal = ArsenalPanel.Create(root, arsenalColumnWidth, font, buttonColor);
             stats = StatsPanel.Create(root, statsPanelWidth, font, buttonColor);
+
+            if (cheatsButton != null)
+            {
+                cheats = CheatsPanel.Create(root, 440f, font);
+                cheatsButton.onClick.AddListener(cheats.Show);
+            }
+        }
+
+        /// <summary>Botão que abre o painel de cheats, só em Editor/Development Build. Canto inferior esquerdo.</summary>
+        private Button CreateCheatsButton(Transform root)
+        {
+            var size = new Vector2(160f, 44f);
+            var go = new GameObject("Button_Cheats", typeof(RectTransform));
+            go.transform.SetParent(root, false);
+
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = new Vector2(16f, 16f);
+
+            var image = go.AddComponent<Image>();
+            image.color = UITheme.Warning;
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = image;
+            HudLayout.ApplyButtonColors(button, UITheme.Warning);
+
+            var label = CreateLabel(go.transform, "Cheats", 22, FontStyle.Bold, Color.black, Vector2.zero, size);
+            HudLayout.Stretch(label.rectTransform);
+
+            return button;
         }
 
         private void OpenArsenal() => arsenal.Show();

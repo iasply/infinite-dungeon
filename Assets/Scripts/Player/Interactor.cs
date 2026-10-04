@@ -61,12 +61,23 @@ namespace ProceduralHappy.Player
         private void Update()
         {
             IInteractable active = Active;
-            if (active == null || Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
+            if (active == null || Keyboard.current == null)
             {
                 return;
             }
 
-            active.Use(this);
+            if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                active.Use(this);
+            }
+            else if (Keyboard.current.fKey.wasPressedThisFrame)
+            {
+                active.UseAlternate(this);
+            }
+            else
+            {
+                return;
+            }
 
             // o item do chão mudou: a ficha tem que passar a mostrar a troca de volta
             PublishOffer();
