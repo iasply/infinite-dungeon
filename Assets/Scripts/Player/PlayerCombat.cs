@@ -81,6 +81,11 @@ namespace ProceduralHappy.Player
 
         private void Update()
         {
+            if (ProceduralHappy.Game.PauseMenu.IsPaused)
+            {
+                return;
+            }
+
             HandleWeaponSwitch();
 
             cooldownTimer -= Time.deltaTime;

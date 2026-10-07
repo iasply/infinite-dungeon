@@ -51,7 +51,8 @@ namespace ProceduralHappy.Combat
 
             yield return new WaitForSecondsRealtime(duration);
 
-            Time.timeScale = 1f;
+            // se o jogo foi pausado durante a pausa de impacto, quem manda é o menu de pausa
+            Time.timeScale = ProceduralHappy.Game.PauseMenu.IsPaused ? 0f : 1f;
             running = null;
         }
 

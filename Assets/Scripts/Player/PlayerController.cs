@@ -101,6 +101,12 @@ namespace ProceduralHappy.Player
 
         private void Update()
         {
+            if (ProceduralHappy.Game.PauseMenu.IsPaused)
+            {
+                moveInput = Vector2.zero;
+                return;
+            }
+
             moveInput = ReadMoveInput();
             UpdateFacing();
             HandleDash();

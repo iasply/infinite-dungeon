@@ -61,7 +61,7 @@ namespace ProceduralHappy.Player
         private void Update()
         {
             IInteractable active = Active;
-            if (active == null || Keyboard.current == null)
+            if (active == null || Keyboard.current == null || ProceduralHappy.Game.PauseMenu.IsPaused)
             {
                 return;
             }

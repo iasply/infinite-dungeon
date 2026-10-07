@@ -39,6 +39,11 @@ namespace ProceduralHappy.Level
 
         private void Update()
         {
+            if (PauseMenu.IsPaused)
+            {
+                return;
+            }
+
             if (Cheats.RegenerateLevelKey && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 RegenerateAndRestart();
