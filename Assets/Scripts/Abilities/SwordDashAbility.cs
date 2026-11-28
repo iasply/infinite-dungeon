@@ -145,8 +145,11 @@ namespace ProceduralHappy.Abilities
                 ImpactBurst.Spawn(Vector2.Lerp(startPosition, endPosition, t), weapon.Tint, 1f, big: true);
             }
 
-            HitStop.Play(0.85f);
-            CameraShake.Play(0.95f);
+            if (!VisualOnly.Is(user))
+            {
+                HitStop.Play(0.85f);
+                CameraShake.Play(0.95f);
+            }
 
             // Componente à parte, não corrotina: se quem bateu morrer logo em seguida (o
             // próprio golpe mata gente, é comum), a faixa não pode ficar presa na tela por

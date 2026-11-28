@@ -130,8 +130,11 @@ namespace ProceduralHappy.Abilities
             // o golpe — antes só existia efeito nenhum se a área batesse vazia.
             ImpactBurst.Spawn(center, weapon.Tint, 1f, big: true);
 
-            CameraShake.Play(1f);
-            HitStop.Play(1f);
+            if (!VisualOnly.Is(user))
+            {
+                CameraShake.Play(1f);
+                HitStop.Play(1f);
+            }
         }
     }
 }

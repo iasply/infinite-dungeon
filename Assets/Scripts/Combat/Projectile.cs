@@ -20,6 +20,11 @@ namespace ProceduralHappy.Combat
         public static void Spawn(Vector3 position, Vector2 direction, float speed, float lifetime,
             float damage, GameObject attacker, Color color, float radius = 0.15f)
         {
+            if (VisualOnly.Is(attacker))
+            {
+                damage = 0f; // projétil do adversário online: só desenho
+            }
+
             var go = new GameObject("Projectile");
             go.transform.position = position;
 
@@ -61,6 +66,13 @@ namespace ProceduralHappy.Combat
             if (other.gameObject == attacker)
             {
                 return; // não acerta quem atirou
+            }
+
+            if (damage <= 0f && other.TryGetComponent(out Health _))
+            {
+                // projétil só visual (o do adversário online): some ao tocar num corpo, sem efeito
+                Destroy(gameObject);
+                return;
             }
 
             if (other.TryGetComponent(out Health health))

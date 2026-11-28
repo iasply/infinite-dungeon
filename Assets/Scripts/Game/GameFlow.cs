@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 using ProceduralHappy.Combat;
 using ProceduralHappy.Gear;
 using ProceduralHappy.Level;
+using ProceduralHappy.Net;
 using ProceduralHappy.Weapons;
 
 namespace ProceduralHappy.Game
@@ -55,7 +56,19 @@ namespace ProceduralHappy.Game
             }
         }
 
-        private void OnPlayerDied() => Finish(GameResult.Defeat);
+        /// <summary>No PvP a vitória vem de ser o último de pé, não de limpar a fase.</summary>
+        public void DeclareVictory() => Finish(GameResult.Victory);
+
+        public void DeclareDefeat() => Finish(GameResult.Defeat);
+
+        private void OnPlayerDied()
+        {
+            // online morrer é só voltar ao lobby; quem encerra a partida é o placar
+            if (!NetSession.IsOnline)
+            {
+                Finish(GameResult.Defeat);
+            }
+        }
 
         private void OnLevelCompleted() => Finish(GameResult.Victory);
 
@@ -80,7 +93,8 @@ namespace ProceduralHappy.Game
 
                 // Morrer custa. É o contrapeso de a vitória acrescentar — sem isso, tentar
                 // de novo nunca teria preço.
-                LastRunLoss.Value = LoseOneCarriedItem();
+                // no PvP o equipamento é só a escolha do arsenal: perder a luta não custa item
+                LastRunLoss.Value = NetSession.IsOnline ? null : LoseOneCarriedItem();
             }
 
             StartCoroutine(ReturnToMenu());

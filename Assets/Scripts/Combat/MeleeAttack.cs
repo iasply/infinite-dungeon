@@ -31,6 +31,11 @@ namespace ProceduralHappy.Combat
         public static void HitBox(Vector2 center, Vector2 size, float angle, float damage,
             GameObject attacker, Impact impact = default, Color tint = default)
         {
+            if (VisualOnly.Is(attacker))
+            {
+                return; // o golpe do adversário é só desenho aqui
+            }
+
             Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, angle);
             foreach (Collider2D hit in hits)
             {
@@ -55,6 +60,11 @@ namespace ProceduralHappy.Combat
         public static void HitArc(Vector2 center, float radius, Vector2 facing, float halfAngleDegrees,
             float damage, GameObject attacker, Impact impact = default, Color tint = default)
         {
+            if (VisualOnly.Is(attacker))
+            {
+                return;
+            }
+
             Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
             foreach (Collider2D hit in hits)
             {

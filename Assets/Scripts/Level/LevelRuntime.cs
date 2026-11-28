@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using ProceduralHappy.Game;
+using ProceduralHappy.Net;
 using ProceduralHappy.Room;
 
 namespace ProceduralHappy.Level
@@ -39,9 +40,9 @@ namespace ProceduralHappy.Level
 
         private void Update()
         {
-            if (PauseMenu.IsPaused)
+            if (PauseMenu.IsPaused || NetSession.IsOnline)
             {
-                return;
+                return; // online o andar é fixo: nada de regenerar nem pular de sala
             }
 
             if (Cheats.RegenerateLevelKey && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
@@ -92,7 +93,23 @@ namespace ProceduralHappy.Level
 
         private void RegenerateAndRestart()
         {
-            assembler.FloorGenerator.Generate();
+            if (NetSession.IsOnline)
+            {
+                // todos na mesma sala geram o mesmo andar: a semente vem do código da sala
+                UnityEngine.Random.InitState(NetSession.Seed);
+            }
+
+            if (NetSession.IsOnline)
+            {
+                // PvP: lobby, arena, lobby. O índice 1 é sempre a arena.
+                assembler.FloorGenerator.GenerateLinear(NetSession.RoomCount);
+                NetSession.ArenaRoom = assembler.FloorGenerator.CellOrder[1];
+            }
+            else
+            {
+                assembler.FloorGenerator.Generate();
+            }
+
             if (!assembler.Assemble())
             {
                 return;
@@ -102,9 +119,30 @@ namespace ProceduralHappy.Level
             BuildRoom(currentPosition, null);
         }
 
+        /// <summary>
+        /// PvP: cada jogador nasce numa sala diferente do andar, espalhados do começo ao
+        /// fim do caminho. Todos têm o mesmo andar (mesma semente), então escolher pelo
+        /// número do slot dá o mesmo resultado em todos os computadores.
+        /// </summary>
+        public bool SpawnForSlot(int slot, int slotCount)
+        {
+            var order = assembler.FloorGenerator.CellOrder;
+            if (order == null || order.Count == 0)
+            {
+                return false; // a fase ainda não foi gerada neste quadro
+            }
+
+            int index = slotCount <= 1 ? 0 : Mathf.Clamp(slot, 0, slotCount - 1) * (order.Count - 1) / (slotCount - 1);
+
+            currentPosition = order[index];
+            BuildRoom(currentPosition, null);
+            return true;
+        }
+
         private void BuildRoom(Vector2Int position, Vector2Int? spawnFromDirection)
         {
             DetachCurrentRoom();
+            NetSession.LocalRoom = position;
 
             RoomInstance data = assembler.Rooms[position];
 

@@ -144,7 +144,8 @@ namespace ProceduralHappy.Room
                     break;
                 case RoomTile.Enemy:
                     CreateFloor(localPos, TileSprites.Floor);
-                    if (!Data.Cleared)
+                    // online é PvP: o adversário é outro jogador, não os inimigos da fase
+                    if (!Data.Cleared && !ProceduralHappy.Net.NetSession.IsOnline)
                     {
                         CreateEnemy(localPos, x, y);
                     }

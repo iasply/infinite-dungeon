@@ -24,6 +24,13 @@ namespace ProceduralHappy.Combat
         /// </summary>
         public bool DeferDestruction { get; set; }
 
+        /// <summary>
+        /// Quando definido, o dano NÃO é aplicado aqui: vai para este destino. É como um
+        /// adversário online (que mora em outro computador) leva o golpe — o avatar dele
+        /// repassa o dano pela rede e quem aplica, com a armadura de quem apanha, é o dono.
+        /// </summary>
+        public Action<float> DamageRedirect { get; set; }
+
         public event Action<float, float> Changed;
         public event Action Died;
 
@@ -39,6 +46,12 @@ namespace ProceduralHappy.Combat
         {
             if (IsDead || amount <= 0f)
             {
+                return;
+            }
+
+            if (DamageRedirect != null)
+            {
+                DamageRedirect(amount);
                 return;
             }
 
@@ -79,6 +92,16 @@ namespace ProceduralHappy.Combat
             max = Mathf.Max(1f, value);
             Current = max;
             Changed?.Invoke(Current, max);
+        }
+
+        /// <summary>
+        /// Volta à vida com a vida cheia. Só faz sentido para quem NÃO é destruído ao morrer
+        /// (<see cref="DeferDestruction"/>): é o respawn do PvP.
+        /// </summary>
+        public void Revive()
+        {
+            IsDead = false;
+            SetCurrent(max);
         }
 
         public void Heal(float amount)

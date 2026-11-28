@@ -45,6 +45,46 @@ namespace ProceduralHappy.Floor
             return false;
         }
 
+        /// <summary>
+        /// Andar fixo e reto, sem sorteio: <paramref name="count"/> salas lado a lado no meio
+        /// do grid, cada uma ligada à vizinha. É o formato do PvP online (lobby, arena,
+        /// lobby), onde a topologia não pode variar nem depender de sorte.
+        /// </summary>
+        public bool GenerateLinear(int count)
+        {
+            count = Mathf.Clamp(count, 2, gridSize);
+
+            var cells = new Dictionary<Vector2Int, FloorCell>();
+            var order = new List<Vector2Int>();
+
+            int y = gridSize / 2;
+            int firstX = (gridSize - count) / 2;
+
+            for (int i = 0; i < count; i++)
+            {
+                var position = new Vector2Int(firstX + i, y);
+                cells.Add(position, new FloorCell
+                {
+                    Position = position,
+                    Type = i == 0 ? FloorCellType.Start : FloorCellType.Normal,
+                });
+
+                if (i > 0)
+                {
+                    Vector2Int previous = order[i - 1];
+                    cells[previous].Connections.Add(position);
+                    cells[position].Connections.Add(previous);
+                }
+
+                order.Add(position);
+            }
+
+            Cells = cells;
+            CellOrder = order;
+            StartPosition = order[0];
+            return true;
+        }
+
         private bool TryGenerate(int targetRoomCount, out Dictionary<Vector2Int, FloorCell> cells, out List<Vector2Int> order)
         {
             cells = new Dictionary<Vector2Int, FloorCell>();

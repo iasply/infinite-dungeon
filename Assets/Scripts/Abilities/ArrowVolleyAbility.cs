@@ -91,9 +91,16 @@ namespace ProceduralHappy.Abilities
                 // coice do arco. Com a força da rajada inteira a câmera tremeria nove
                 // vezes seguidas e o tiro viraria um terremoto — exceto a última, que fecha
                 // a rajada com um pouco mais de peso.
-                Impact.Play(spawn, null, weapon.Tint, damage);
+                if (VisualOnly.Is(user))
+                {
+                    ImpactBurst.Spawn(spawn, weapon.Tint, 0.3f); // só o coice visual: sem tremer a câmera de quem apanha
+                }
+                else
+                {
+                    Impact.Play(spawn, null, weapon.Tint, damage);
+                }
 
-                if (lastArrow)
+                if (lastArrow && !VisualOnly.Is(user))
                 {
                     CameraShake.Play(0.6f);
                 }

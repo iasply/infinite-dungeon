@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using ProceduralHappy.Floor;
+using ProceduralHappy.Net;
 using ProceduralHappy.Room;
 
 namespace ProceduralHappy.Level
@@ -35,14 +36,17 @@ namespace ProceduralHappy.Level
             var chestOptions = new List<(RoomInstance room, List<Vector2Int> cells)>();
 
             List<Vector2Int> order = floorGenerator.CellOrder;
-            int[] enemyCounts = EnemyScaling.BuildRoomEnemyCounts(order.Count);
+            // Online é PvP: sem inimigos, sem baú, e as pontas do andar são os lobbies.
+            bool online = NetSession.IsOnline;
+            int[] enemyCounts = online ? new int[order.Count] : EnemyScaling.BuildRoomEnemyCounts(order.Count);
 
             for (int i = 0; i < order.Count; i++)
             {
                 Vector2Int pos = order[i];
                 FloorCell cell = floorGenerator.Cells[pos];
 
-                RoomPreset preset = PickPreset(cell.Type);
+                bool lobby = online && i != 1;
+                RoomPreset preset = lobby && startRoomPreset != null ? startRoomPreset : PickPreset(cell.Type);
                 if (preset == null)
                 {
                     Debug.LogError($"Nenhum preset de sala configurado para o tipo {cell.Type}.");
@@ -55,7 +59,7 @@ namespace ProceduralHappy.Level
                 // A ordem aqui é a regra: primeiro o terreno (overgrow, paredes soltas,
                 // buracos), e só depois os inimigos — que assim só podem cair no chão
                 // que sobrou, e num pedaço de chão que dá pra alcançar a pé.
-                RoomDecorator.Decorate(tiles, doorDirections, cell.Type == FloorCellType.Start, decoration);
+                RoomDecorator.Decorate(tiles, doorDirections, cell.Type == FloorCellType.Start || lobby, decoration);
 
                 RectInt? entrySafeZone = null;
                 if (i > 0)
@@ -79,7 +83,7 @@ namespace ProceduralHappy.Level
 
                 // A sala inicial fica de fora: um baú a dois passos do nascimento não é
                 // um achado. A última também: lá já tem o chefe e a saída.
-                if (i > 0 && i < order.Count - 1)
+                if (!online && i > 0 && i < order.Count - 1)
                 {
                     // Mesma validação do spawn de inimigo: chão de verdade, alcançável a
                     // pé a partir das portas, e fora da zona de respiro da entrada.

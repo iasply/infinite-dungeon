@@ -49,6 +49,21 @@ namespace ProceduralHappy.Player
 
         public event Action<WeaponDefinition> WeaponChanged;
 
+        /// <summary>
+        /// Um golpe corpo a corpo começou, virado para a direção dada. Existe para o online:
+        /// o adversário não roda este código, então a rede avisa e ele só DESENHA o golpe.
+        /// </summary>
+        public event Action<WeaponDefinition, Vector2> SwingStarted;
+
+        /// <summary>Um projétil saiu, da posição dada e na direção dada. Mesmo uso do SwingStarted.</summary>
+        public event Action<WeaponDefinition, Vector3, Vector2> ProjectileFired;
+
+        /// <summary>A habilidade especial foi disparada na direção dada. Mesmo uso dos outros dois.</summary>
+        public event Action<WeaponDefinition, Vector2> SpecialUsed;
+
+        public float TileSize => tileSize;
+        public float SwingFlashDuration => flashDuration;
+
         private void Awake()
         {
             controller = GetComponent<PlayerController>();
@@ -124,6 +139,7 @@ namespace ProceduralHappy.Player
 
             var context = new AbilityContext(gameObject, this, aim, tileSize, weapon);
             AbilityCatalog.For(weapon).Execute(context);
+            SpecialUsed?.Invoke(weapon, aim);
         }
 
         /// <summary>
@@ -134,6 +150,24 @@ namespace ProceduralHappy.Player
         /// Um espaço pode vir VAZIO (null) — é o jogador tendo deixado lugar de propósito
         /// para encher com o que achar no chão durante o andar.
         /// </summary>
+        /// <summary>
+        /// Relê o set e a armadura do arsenal sem recriar o jogador. É o que o lobby do PvP
+        /// usa: o jogador mexe no arsenal com a partida em andamento e volta para a luta
+        /// com o equipamento novo.
+        /// </summary>
+        public void ReloadLoadout()
+        {
+            BuildLoadout();
+
+            var worn = GetComponent<Armor>();
+            if (worn != null)
+            {
+                worn.Equip(ArmorVault.Chosen);
+            }
+
+            WeaponChanged?.Invoke(CurrentWeapon);
+        }
+
         private void BuildLoadout()
         {
             var kinds = (WeaponKind[])Enum.GetValues(typeof(WeaponKind));
@@ -268,6 +302,7 @@ namespace ProceduralHappy.Player
             var swingColor = new Color(weapon.Tint.r, weapon.Tint.g, weapon.Tint.b, 1f);
 
             WeaponSwing.Spawn(transform, facingVector, swingSize, swingColor, windup, flashDuration, style);
+            SwingStarted?.Invoke(weapon, facingVector);
 
             if (windup > 0f)
             {
@@ -283,6 +318,7 @@ namespace ProceduralHappy.Player
 
             Projectile.Spawn(spawnPos, direction, weapon.ProjectileSpeed, weapon.ProjectileLifetime,
                 weapon.Damage, gameObject, projectileColor);
+            ProjectileFired?.Invoke(weapon, spawnPos, direction);
         }
 
         private Vector2 GetMouseAimDirection()
