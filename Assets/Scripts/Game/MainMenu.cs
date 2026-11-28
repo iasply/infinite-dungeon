@@ -18,7 +18,7 @@ namespace ProceduralHappy.Game
     /// </summary>
     public class MainMenu : MonoBehaviour
     {
-        [SerializeField] private string title = "PROCEDURAL HAPPY";
+        [SerializeField] private string title = "INFINITE DUNGEON";
         [SerializeField] private Vector2 buttonSize = new Vector2(260f, 56f);
         [SerializeField] private Color backgroundColor = UITheme.Background;
         [SerializeField] private Color buttonColor = UITheme.Accent;
