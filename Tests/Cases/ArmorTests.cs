@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using ProceduralHappy.Gear;
 using ProceduralHappy.Weapons;

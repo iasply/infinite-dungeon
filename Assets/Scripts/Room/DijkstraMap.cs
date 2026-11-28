@@ -129,8 +129,6 @@ namespace ProceduralHappy.Room
 
         public int GetCost(Vector2Int cell) => IsInside(cell) ? cost[Index(cell)] : Unreachable;
 
-        public bool IsReachable(Vector2Int cell) => GetCost(cell) != Unreachable;
-
         /// <summary>
         /// Vizinho de menor custo a partir de <paramref name="from"/> — o próximo passo
         /// rumo à origem. False quando não há caminho, ou quando já se está no fundo do
