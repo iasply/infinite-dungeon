@@ -22,7 +22,7 @@ Este guia cobre as duas opções aceitas em `requisitos.txt` para deixar o **Inf
 5. No GitHub, acesse o repositório → **Settings → Pages**:
    - **Source:** `Deploy from a branch`
    - **Branch:** `main` | Pasta: `/docs` → clique em **Save**.
-6. Em 1–3 minutos o jogo ficará público em `https://iasply.github.io/procedural-happy/`.
+6. Em 1–3 minutos o jogo ficará público em `https://iasply.github.io/infinite-dungeon/`.
 
 ---
 

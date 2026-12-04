@@ -8,7 +8,7 @@ namespace ProceduralHappy.Room
     /// e abre as portas (valor 2) nas direções em que existe conexão com outra sala.
     /// Todas as bordas do preset devem ser 0 (parede) por padrão.
     /// </summary>
-    [CreateAssetMenu(fileName = "RoomPreset", menuName = "Procedural Happy/Room Preset")]
+    [CreateAssetMenu(fileName = "RoomPreset", menuName = "Infinite Dungeon/Room Preset")]
     public class RoomPreset : ScriptableObject
     {
         public const int Width = 32;

@@ -59,3 +59,13 @@ Documentation/*.aux
 Documentation/*.log
 Documentation/*.out
 Documentation/*.toc
+
+# --- Artefatos do Unity Performance Testing Framework ---
+Assets/Resources/PerformanceTestRunInfo.json*
+Assets/Resources/PerformanceTestRunSettings.json*
+
+# --- Arquivos auxiliares de compilacao LaTeX ---
+Documentation/*.aux
+Documentation/*.log
+Documentation/*.out
+Documentation/*.toc

@@ -632,14 +632,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: Procedural happy
+  metroPackageName: Infinite Dungeon
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: Procedural happy
+  metroApplicationDescription: Infinite Dungeon
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -713,7 +713,7 @@ PlayerSettings:
   cloudProjectId: ce1c9967-0fba-4c41-af37-235ed2eb06e3
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Procedural happy
+  projectName: Infinite Dungeon
   organizationId: unity_7dd8982903abe1f76e11
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0

@@ -72,8 +72,8 @@ O risco faz parte da progressão:
 
 ### 1. Clonar o repositório
 ```bash
-git clone https://github.com/iasply/procedural-happy.git
-cd "procedural-happy"
+git clone https://github.com/iasply/infinite-dungeon.git
+cd "infinite-dungeon"
 ```
 
 ### 2. Abrir e rodar no Unity Editor

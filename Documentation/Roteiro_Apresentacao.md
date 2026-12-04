@@ -1,6 +1,6 @@
 # Roteiro de Apresentação e Defesa — Infinite Dungeon (5 minutos)
 
-Objetivo: cobrir **pitch comercial**, **escolhas de design**, **gameplay ao vivo na versão final (GitHub Pages)** e estar preparado para **Q&A técnico** sobre código e mecânicas.
+Objetivo: cobrir **pitch comercial**, **escolhas de design**, **gameplay ao vivo na versão final (Itch.io)** e estar preparado para **Q&A técnico** sobre código e mecânicas.
 
 ---
 
@@ -23,7 +23,7 @@ Objetivo: cobrir **pitch comercial**, **escolhas de design**, **gameplay ao vivo
 - **Chefes como "versão extrema" do próprio jogador:**
   - *A Caçadora* (Arco), *O Colosso* (Martelo) e *O Duelista* (Espada) usam as mesmas regras e habilidades das armas do jogador — tornando os golpes legíveis antes mesmo de enfrentá-los.
 - **UI e cena minimalistas em runtime:**
-  - `MainMenu` e HUD são construídos 100% em código em tempo de execução, evitando conflitos de prefabs e facilitando manutenção e builds para múltiplas plataformas (Windows, Linux e WebGL no GitHub Pages).
+  - `MainMenu` e HUD são construídos 100% em código em tempo de execução, evitando conflitos de prefabs e facilitando manutenção e builds para múltiplas plataformas (Windows, Linux e WebGL).
 
 ---
 
