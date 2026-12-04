@@ -30,6 +30,29 @@ namespace ProceduralHappy.EditorTools
         [MenuItem("Build/Mercado - Linux (sem cheats)")]
         public static void BuildReleaseLinux() => Run(Linux(dev: false));
 
+        [MenuItem("Build/Dev - WebGL (com cheats)")]
+        public static void BuildDevWebGL() => Run(WebGL(dev: true));
+
+        [MenuItem("Build/Mercado - WebGL (sem cheats)")]
+        public static void BuildReleaseWebGL() => Run(WebGL(dev: false));
+
+        [MenuItem("Build/GitHub Pages (docs, WebGL sem cheats)")]
+        public static void BuildGitHubPages()
+        {
+            Target target = WebGL(dev: false, folder: "docs");
+            bool ok = Build(target);
+            if (ok)
+            {
+                // .nojekyll garante que o GitHub Pages sirva todas as pastas e arquivos estáticos sem filtro do Jekyll.
+                File.WriteAllText(Path.Combine(target.Folder, ".nojekyll"), string.Empty);
+            }
+
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(ok ? 0 : 1);
+            }
+        }
+
         [MenuItem("Build/Todos (Dev e Mercado, Windows e Linux)")]
         public static void BuildAll() =>
             Run(Windows(true), Windows(false), Linux(true), Linux(false));
@@ -39,6 +62,9 @@ namespace ProceduralHappy.EditorTools
 
         [MenuItem("Build/Linux (Dev e Mercado)")]
         public static void BuildLinux() => Run(Linux(true), Linux(false));
+
+        [MenuItem("Build/WebGL (Dev e Mercado)")]
+        public static void BuildWebGL() => Run(WebGL(true), WebGL(false));
 
         [MenuItem("Build/Dev - Windows e Linux")]
         public static void BuildDevAll() => Run(Windows(true), Linux(true));
@@ -70,6 +96,20 @@ namespace ProceduralHappy.EditorTools
             dev ? "Builds/Dev-Linux" : "Builds/Release-Linux",
             "ProceduralHappy.x86_64", BuildTarget.StandaloneLinux64, dev);
 
+        private static Target WebGL(bool dev, string folder = null) => new Target(
+            folder ?? (dev ? "Builds/Dev-WebGL" : "Builds/Release-WebGL"),
+            string.Empty, BuildTarget.WebGL, dev);
+
+        private static void ConfigureWebGLForStaticHosting()
+        {
+            // GitHub Pages não envia Content-Encoding para .gz/.br; decompressionFallback
+            // permite carregar a build compactada diretamente em hospedagem estática.
+            PlayerSettings.WebGL.template = "PROJECT:InfiniteDungeon";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+        }
+
         private static void Run(params Target[] targets)
         {
             bool allOk = true;
@@ -97,8 +137,19 @@ namespace ProceduralHappy.EditorTools
                 }
             }
 
+            if (target.Platform == BuildTarget.WebGL)
+            {
+                ConfigureWebGLForStaticHosting();
+                if (Directory.Exists(target.Folder))
+                {
+                    Directory.Delete(target.Folder, recursive: true);
+                }
+            }
+
             Directory.CreateDirectory(target.Folder);
-            string path = Path.Combine(target.Folder, target.File);
+            string path = string.IsNullOrEmpty(target.File)
+                ? target.Folder
+                : Path.Combine(target.Folder, target.File);
 
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

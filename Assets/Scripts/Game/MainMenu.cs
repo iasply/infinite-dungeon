@@ -58,7 +58,9 @@ namespace ProceduralHappy.Game
             CreateButton(root, "Jogar", new Vector2(0f, FirstButtonY), StartGame);
             CreateButton(root, "Meu arsenal", new Vector2(0f, FirstButtonY - step), OpenArsenal);
             CreateButton(root, "Estatísticas", new Vector2(0f, FirstButtonY - step * 2f), OpenStats);
+#if !UNITY_WEBGL
             CreateButton(root, "Sair", new Vector2(0f, FirstButtonY - step * 3f), QuitGame);
+#endif
 
             Button cheatsButton = Cheats.Available ? CreateCheatsButton(root) : null;
 

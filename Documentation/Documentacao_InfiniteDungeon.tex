@@ -1,0 +1,251 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\headheight}{14pt}
+\sloppy
+
+\geometry{margin=2.5cm}
+
+\definecolor{PrimaryDark}{HTML}{12141C}
+\definecolor{AccentBlue}{HTML}{2A6FBB}
+\definecolor{MutedGray}{HTML}{555B6E}
+\definecolor{LightBg}{HTML}{F4F6FA}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=AccentBlue,
+    urlcolor=AccentBlue,
+    pdftitle={Documentacao - Infinite Dungeon},
+    pdfauthor={Iury Amorim Silva}
+}
+
+\titleformat{\section}{\Large\bfseries\color{PrimaryDark}}{}{0em}{}[\vspace{2pt}\color{AccentBlue}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{AccentBlue}}{}{0em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{MutedGray}Infinite Dungeon --- Documentação do Projeto}
+\fancyhead[R]{\small\color{MutedGray}Iury Amorim Silva (RA: 841868)}
+\fancyfoot[C]{\small\color{MutedGray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist[itemize]{leftmargin=1.4em, itemsep=3pt, topsep=4pt}
+
+\begin{document}
+
+% ==============================================================================
+% CAPA E IDENTIFICAÇÃO
+% ==============================================================================
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{2cm}
+
+    {\color{AccentBlue}\rule{\linewidth}{2pt}}
+    \vspace{0.8cm}
+
+    {\Huge\bfseries\color{PrimaryDark} Infinite Dungeon \par}
+    \vspace{0.4cm}
+    {\Large\color{MutedGray} Documentação Técnica e Game Design Document (GDD) \par}
+
+    \vspace{0.8cm}
+    {\color{AccentBlue}\rule{\linewidth}{2pt}}
+
+    \vspace{2.5cm}
+
+    \begin{tabular}{>{\bfseries}p{4.8cm} p{9.2cm}}
+        \toprule
+        Projeto Prático: & Desenvolvimento e Publicação de Jogo Digital \\
+        \midrule
+        Nome do Jogo: & Infinite Dungeon \\
+        \midrule
+        Integrante: & Iury Amorim Silva --- RA/Matrícula: 841868 \\
+        \midrule
+        Modalidade: & Trabalho Individual \\
+        \midrule
+        Repositório GitHub: & \url{https://github.com/iasply/procedural-happy} \\
+        \midrule
+        Hospedagem Pública: & \url{https://iury-amorim.itch.io/infinitedungeon} \\
+        \midrule
+        Data: & Dezembro de 2026 \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+
+    {\small\color{MutedGray}
+        Motor Gráfico: Unity 6000.6.0f1 \quad|\quad Linguagem: C\# \quad|\quad Multiplayer: Photon Fusion 2.1.4
+    }
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% 1. GAME DESIGN DOCUMENT (GDD) RESUMIDO
+% ==============================================================================
+\section{Game Design Document (GDD) Resumido}
+
+\subsection{Identidade do Projeto}
+\begin{itemize}
+    \item \textbf{Título:} Infinite Dungeon.
+    \item \textbf{Gênero:} Roguelike / Dungeon Crawler de ação top-down 2D (com modo PvP opcional 1v1).
+    \item \textbf{Público-alvo:} Jogadores casuais e entusiastas de jogos \emph{indie} e \emph{roguelike} que apreciam partidas rápidas, combate tático baseado em gerenciamento de recursos e rejogabilidade procedural.
+    \item \textbf{Plataformas:} Windows 64-bit (hospedado no Itch.io), Linux 64-bit e WebGL.
+\end{itemize}
+
+\subsection{Sinopse}
+Preso em uma masmorra em constante transformação, o aventureiro precisa atravessar câmaras subterrâneas desconhecidas carregando apenas o equipamento que ousar arriscar. Cada sala guarda inimigos armados com estilos distintos de combate e obstáculos naturais que moldam o campo de batalha. Ao final de cada andar, um guardião supremo bloqueia o portal de saída --- e somente quem sobreviver até atravessá-lo poderá trazer novos espólios de volta para o seu arsenal permanente.
+
+\subsection{Objetivo Principal do Jogador}
+O ciclo do jogo combina metas de curto e longo prazo:
+\begin{itemize}
+    \item \textbf{Meta imediata (por partida):} sobreviver e limpar um andar completo da masmorra gerada proceduralmente --- derrotando os inimigos de cada sala para destrancar as portas, coletando armas, armaduras e poções encontradas em baús ou drops e vencendo o chefe da última sala para abrir o portal de saída.
+    \item \textbf{Meta de longo prazo (entre partidas):} colecionar no \textbf{Arsenal} permanente todas as 9 variações de armas e as 3 classes de armadura, além de acompanhar o histórico acumulado na tela de \textbf{Estatísticas} (partidas, vitórias, mortes, salas limpas, inimigos e chefes derrotados).
+    \item \textbf{Loop de risco e recompensa:} equipamentos levados para a masmorra numa corrida vitoriosa são salvos permanentemente no Arsenal; ao morrer, o jogador perde aleatoriamente um dos itens carregados naquela corrida (nunca a última unidade de um tipo no acervo).
+\end{itemize}
+
+% ==============================================================================
+% 2. MECÂNICAS, REGRAS E CONTROLES
+% ==============================================================================
+\newpage
+\section{Mecânicas, Regras e Controles}
+
+\subsection{Regras Fundamentais}
+\begin{itemize}
+    \item O jogador carrega até \textbf{três armas equipadas} simultaneamente, uma de cada forma (Espada, Martelo e Arco). É possível deixar um espaço vazio propositalmente para preenchê-lo com achados durante a fase.
+    \item O \textbf{ataque básico} consome estamina e respeita o tempo de recarga da arma selecionada; sem estamina suficiente, o golpe é negado (a barra de estamina destaca o custo do próximo ataque e pisca em vermelho quando falta recurso).
+    \item A \textbf{habilidade especial} consome integralmente a barra de adrenalina, que só pode ser ativada quando está em 100\% e enche durante o combate.
+    \item As portas de uma sala permanecem trancadas enquanto houver qualquer inimigo vivo; uma sala já limpa não gera novos inimigos ao ser revisitada.
+    \item A vida perdida só é recuperada por meio de poções raras obtidas em baús, forçando posicionamento cuidadoso e recuos táticos.
+    \item O portal de saída só surge após a derrota do chefe na última sala, encerrando a fase com vitória quando o jogador interage com ele.
+\end{itemize}
+
+\subsection{Armas, Armaduras e Chefes}
+O catálogo de armas (\texttt{WeaponCatalog}) define \textbf{9 armas} resultantes da combinação de 3 formas e 3 variações (\emph{Rápida}, \emph{Equilibrada} e \emph{Pesada}, com multiplicadores distintos de cadência, dano, custo de estamina e velocidade de projétil):
+\begin{itemize}
+    \item \textbf{Espada:} corte corpo a corpo em meia-lua ($180^\circ$) à frente do jogador com preparação visual; habilidade especial executa uma investida/corte que atravessa a sala causando dano no trajeto.
+    \item \textbf{Martelo:} golpe de impacto em área frontal que aplica atordoamento (\emph{stagger}); habilidade especial realiza uma investida pesada com onda de choque.
+    \item \textbf{Arco:} dispara flechas na direção do ponteiro do mouse (que passam por cima de buracos do cenário); habilidade especial dispara uma rajada/chuva de flechas.
+\end{itemize}
+
+As \textbf{3 armaduras} (\texttt{ArmorCatalog}) equilibram defesa e mobilidade:
+\begin{itemize}
+    \item \textbf{Armadura Leve:} 10\% de redução de dano, +10\% de velocidade de movimento e +25\% de regeneração de estamina.
+    \item \textbf{Armadura Equilibrada:} 25\% de redução de dano, velocidade padrão e regeneração padrão.
+    \item \textbf{Armadura Pesada:} 45\% de redução de dano, -20\% de velocidade de movimento e -30\% de regeneração de estamina.
+\end{itemize}
+
+Na sala final, o jogador enfrenta aleatoriamente um dos \textbf{3 chefes únicos} (\texttt{BossCatalog}), cada qual levando uma das armas ao extremo e alternando o golpe especial da arma com um movimento exclusivo de chefe:
+\begin{itemize}
+    \item \textbf{A Caçadora (Arco):} mantém distância, recua se pressionada e preenche a sala com projéteis.
+    \item \textbf{O Colosso (Martelo):} grande reserva de vida, avança lentamente e pune posicionamento frontal com investidas e ondas de choque.
+    \item \textbf{O Duelista (Espada):} alta velocidade de perseguição e golpes giratórios/investidas rápidas que punem quem permanece próximo.
+\end{itemize}
+
+\subsection{Mapeamento de Controles}
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{5.0cm} p{9.0cm}}
+        \toprule
+        Comando & Ação no Jogo \\
+        \midrule
+        W, A, S, D ou Setas & Movimentação top-down em 8 direções \\
+        Barra de Espaço & Dash rápido na direção do movimento (consome estamina e possui recarga breve) \\
+        Teclas 1, 2, 3 & Alternar entre Espada, Martelo e Arco equipados \\
+        Botão Esquerdo do Mouse & Ataque básico na direção do cursor (ou direção de mira) \\
+        Botão Direito do Mouse & Habilidade especial da arma atual (requer adrenalina cheia) \\
+        Tecla E & Interagir: abrir baú, equipar arma/armadura do chão ou entrar no portal \\
+        Tecla F & Guardar arma ou armadura caída diretamente no arsenal \\
+        Tecla ESC & Pausar a partida (congela o tempo) e abrir opção de retorno ao menu \\
+        Tecla Tab (PvP Online) & Abrir/fechar painel de Arsenal enquanto estiver no lobby seguro \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mapeamento completo de controles do jogador.}
+\end{table}
+
+\subsection{Modo Multiplayer PvP Opcional}
+A partir do menu inicial, o jogador pode digitar um código de sala no painel de rede (\texttt{NetRoomPanel}) para iniciar uma partida PvP 1v1 usando Photon Fusion. O gerador cria um andar linear determinístico com 3 salas (\emph{Lobby Jogador 1 --- Arena Central --- Lobby Jogador 2}). Os lobbies atuam como zonas seguras onde é possível trocar o equipamento com \texttt{Tab}; vence quem atingir 5 abates na arena central.
+
+% ==============================================================================
+% 3. ARQUITETURA E TECNOLOGIAS
+% ==============================================================================
+\newpage
+\section{Arquitetura e Tecnologias}
+
+\subsection{Stack Tecnológica}
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{5.2cm} p{8.8cm}}
+        \toprule
+        Componente & Tecnologia / Versão \\
+        \midrule
+        Motor Gráfico & Unity \texttt{6000.6.0f1} \\
+        Linguagem de Programação & C\# \\
+        Pipeline de Renderização & Universal Render Pipeline (URP) \texttt{17.6.0} \\
+        Sistema de Entrada & Unity Input System \texttt{1.20.0} \\
+        Interface Gráfica & Unity uGUI \texttt{2.6.0} (construída integralmente via código em runtime) \\
+        Multiplayer Online & Photon Fusion \texttt{2.1.4} (\texttt{GameMode.Shared} + WebSocket para WebGL) \\
+        Plataformas de Build & WebGL (GitHub Pages), Windows 64-bit e Linux 64-bit \\
+        \bottomrule
+    \end{tabular}
+    \caption{Tecnologias, pacotes e versões utilizadas no projeto.}
+\end{table}
+
+\subsection{Organização do Código e Padrões Arquiteturais}
+Os scripts em \texttt{Assets/Scripts/} estão divididos por domínio de responsabilidade:
+\begin{itemize}
+    \item \texttt{Floor/} e \texttt{Level/}: \texttt{FloorGenerator} constrói a topologia abstrata do andar em grade ($9 \times 9$, entre 3 e 8 salas), enquanto \texttt{LevelAssembler} e \texttt{LevelRuntime} instanciam as salas reais a partir de \texttt{RoomPreset}, aplicam o escalonamento linear de inimigos (\texttt{EnemyScaling}) e gerenciam a transição entre salas.
+    \item \texttt{Room/}: contém \texttt{RoomDecorator} (geração de paredes internas e buracos sem bloquear rotas), \texttt{RoomDoor}, \texttt{LevelExitPortal}, \texttt{DijkstraMap} e \texttt{RoomPathfinder}.
+    \item \texttt{Player/}, \texttt{Combat/}, \texttt{Weapons/}, \texttt{Gear/} e \texttt{Abilities/}: implementam movimento, combate, atributos (\texttt{Health}, \texttt{Stamina}, \texttt{Adrenaline}, \texttt{Armor}), catálogo de armas/armaduras, habilidades especiais desacopladas (\texttt{ISpecialAbility}) e persistência em \texttt{PlayerPrefs} (\texttt{WeaponVault}, \texttt{ArmorVault}).
+    \item \texttt{Enemy/}: IA modular que consulta o \texttt{RoomPathfinder} e delega a forma de ataque ao padrão \emph{Strategy} (\texttt{BoxHitStrategy} para corpo a corpo e \texttt{ProjectileStrategy} para combate à distância), compartilhando as mesmas definições de armas do jogador.
+    \item \texttt{Game/} e \texttt{UI/}: \texttt{MainMenu}, \texttt{ArsenalPanel}, \texttt{StatsPanel}, \texttt{PauseMenu}, \texttt{GameStats} e \texttt{GameFlow}. Toda a UI e os marcadores visuais de combate são criados dinamicamente em tempo de execução, mantendo as cenas (\texttt{MainMenu.unity} e \texttt{SampleScene.unity}) leves e livres de conflitos de prefab.
+    \item \texttt{Net/}: camada isolada (\texttt{NetBootstrap}, \texttt{NetSession}, \texttt{NetRoomPanel}, \texttt{RemoteAvatar}) que acopla o multiplayer às mesmas cenas existentes sem alterar a lógica do modo solo.
+    \item \texttt{Editor/} e \texttt{Tools/}: \texttt{BuildMenu.cs}, \texttt{build.ps1} e \texttt{build.sh} automatizam builds \emph{Dev} (com painel de cheats habilitado via \texttt{DEVELOPMENT\_BUILD}) e \emph{Release} (sem cheats) para Windows, Linux e WebGL (GitHub Pages).
+\end{itemize}
+
+\subsection{Fluxo de Cenas}
+O botão \textbf{Jogar} no \texttt{MainMenu} incrementa o contador em \texttt{GameStats} e carrega \texttt{SampleScene} via \texttt{SceneManager.LoadScene}. Durante a partida, o componente \texttt{GameFlow} escuta os eventos \texttt{Health.Died} e \texttt{LevelRuntime.LevelCompleted}. Ao ocorrer qualquer um deles, grava estatísticas e ganhos/perdas no cofre persistente, registra o desfecho em \texttt{LastGameResult} e devolve automaticamente o jogador ao \texttt{MainMenu}, que exibe o resultado da corrida.
+
+% ==============================================================================
+% 4. CONCLUSÃO E DESAFIOS TÉCNICOS
+% ==============================================================================
+\section{Conclusão e Desafios Técnicos}
+
+O desenvolvimento do \emph{Infinite Dungeon} cobriu todo o ciclo de vida de um jogo digital --- prototipação procedural, refinamento de combate, testes automatizados (pasta \texttt{Tests/}), integração multiplayer opcional, builds automatizadas e publicação web estática. Os principais desafios técnicos enfrentados e suas respectivas soluções foram:
+
+\begin{enumerate}
+    \item \textbf{Disputa de controle físico durante habilidades de deslocamento:}
+    Inicialmente, habilidades que impulsionavam o \texttt{Rigidbody2D} do jogador (como a investida da espada e a carga do martelo) perdiam a disputa contra o \texttt{FixedUpdate} de \texttt{PlayerController}, que sobrescrevia a velocidade com base no input de movimento no passo físico seguinte. A solução foi introduzir a propriedade explícita \texttt{AbilityControl}, cedendo temporariamente a posse da velocidade física à habilidade em execução.
+
+    \item \textbf{Responsividade e legibilidade do combate:}
+    Testes em \emph{Play Mode} mostraram que golpes pareciam rígidos e sem peso. O problema foi resolvido com uma rodada dedicada de ajuste fino: corte em meia-lua com janela de preparação visual, \texttt{HitStop}, \texttt{HitFlash}, \texttt{CameraShake}, partículas de impacto e barra de estamina indicando antecipadamente o custo do próximo ataque.
+
+    \item \textbf{Pathfinding eficiente em salas procedurais com obstáculos:}
+    Para evitar que múltiplos inimigos recalculassem rotas individuais a cada quadro ou ficassem presos em quinas de buracos e paredes internas, foi implementado um \texttt{DijkstraMap} compartilhado por sala via \texttt{RoomPathfinder}. O campo de custos só é recalculado quando o jogador muda de célula e aplica penalidade extra para células adjacentes a obstáculos (\texttt{NearObstaclePenalty}), afastando os inimigos das quinas naturalmente.
+
+    \item \textbf{Garantia de jogabilidade na geração procedural:}
+    Decorações aleatórias poderiam isolar portas, baús ou inimigos em ilhas inacessíveis. Em \texttt{LevelAssembler} e \texttt{RoomDecorator}, o terreno é gerado primeiro e uma busca de alcançabilidade a partir de todas as portas (\texttt{ComputeReachableFromAllDoors}) filtra as células válidas antes de posicionar inimigos, zona segura de entrada e baús.
+
+    \item \textbf{Sincronização de mapa no modo PvP sem tráfego pesado de rede:}
+    Em vez de serializar todos os tiles da masmorra pela rede no Photon Fusion, o código da sala digitado pelos jogadores é convertido em uma semente determinística via hash \textbf{FNV-1a} (\texttt{NetSession.Seed}), garantindo que ambos os clientes gerem exatamente o mesmo andar localmente.
+
+    \item \textbf{Adaptação para hospedagem estática no GitHub Pages (WebGL):}
+    Servidores estáticos do GitHub Pages não permitem configurar cabeçalhos HTTP \texttt{Content-Encoding} para arquivos \texttt{.gz}/\texttt{.br}. Para viabilizar o carregamento rápido e compatível no navegador, a build WebGL foi automatizada em \texttt{BuildMenu.BuildGitHubPages} com compressão \emph{Gzip} aliada a \texttt{decompressionFallback = true}, arquivo \texttt{.nojekyll}, ocultação do botão \emph{Sair} no navegador (\texttt{\#if !UNITY\_WEBGL}) e template HTML dedicado com descrição e controles.
+\end{enumerate}
+
+\end{document}

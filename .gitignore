@@ -53,3 +53,9 @@ desktop.ini
 /[Tt]emp.meta
 /[Ll]ogs.meta
 /[Uu]ser[Ss]ettings.meta
+
+# --- Arquivos temporarios do LaTeX -------------------------------------------
+Documentation/*.aux
+Documentation/*.log
+Documentation/*.out
+Documentation/*.toc
