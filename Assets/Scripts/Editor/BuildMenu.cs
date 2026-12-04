@@ -30,6 +30,12 @@ namespace ProceduralHappy.EditorTools
         [MenuItem("Build/Mercado - Linux (sem cheats)")]
         public static void BuildReleaseLinux() => Run(Linux(dev: false));
 
+        [MenuItem("Build/Release com cheats - Windows (sem logs de dev)")]
+        public static void BuildCheatsWindows() => Run(Windows(dev: false, cheats: true));
+
+        [MenuItem("Build/Release com cheats - Linux (sem logs de dev)")]
+        public static void BuildCheatsLinux() => Run(Linux(dev: false, cheats: true));
+
         [MenuItem("Build/Todos (Dev e Mercado, Windows e Linux)")]
         public static void BuildAll() =>
             Run(Windows(true), Windows(false), Linux(true), Linux(false));
@@ -52,23 +58,25 @@ namespace ProceduralHappy.EditorTools
             public readonly string File;
             public readonly BuildTarget Platform;
             public readonly bool Dev;
+            public readonly bool Cheats;
 
-            public Target(string folder, string file, BuildTarget platform, bool dev)
+            public Target(string folder, string file, BuildTarget platform, bool dev, bool cheats = false)
             {
                 Folder = folder;
                 File = file;
                 Platform = platform;
                 Dev = dev;
+                Cheats = cheats;
             }
         }
 
-        private static Target Windows(bool dev) => new Target(
-            dev ? "Builds/Dev-Windows" : "Builds/Release-Windows",
-            "ProceduralHappy.exe", BuildTarget.StandaloneWindows64, dev);
+        private static Target Windows(bool dev, bool cheats = false) => new Target(
+            cheats ? "Builds/Release-Cheats-Windows" : dev ? "Builds/Dev-Windows" : "Builds/Release-Windows",
+            "ProceduralHappy.exe", BuildTarget.StandaloneWindows64, dev, cheats);
 
-        private static Target Linux(bool dev) => new Target(
-            dev ? "Builds/Dev-Linux" : "Builds/Release-Linux",
-            "ProceduralHappy.x86_64", BuildTarget.StandaloneLinux64, dev);
+        private static Target Linux(bool dev, bool cheats = false) => new Target(
+            cheats ? "Builds/Release-Cheats-Linux" : dev ? "Builds/Dev-Linux" : "Builds/Release-Linux",
+            "ProceduralHappy.x86_64", BuildTarget.StandaloneLinux64, dev, cheats);
 
         private static void Run(params Target[] targets)
         {
@@ -108,6 +116,7 @@ namespace ProceduralHappy.EditorTools
                 locationPathName = path,
                 target = target.Platform,
                 options = target.Dev ? BuildOptions.Development : BuildOptions.None,
+                extraScriptingDefines = target.Cheats ? new[] { "CHEATS_ENABLED" } : new string[0],
             });
 
             if (report.summary.result == BuildResult.Succeeded)

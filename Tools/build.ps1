@@ -2,13 +2,13 @@
 #   .\Tools\build.ps1 -Config dev      -Platform windows
 #   .\Tools\build.ps1 -Config release  -Platform linux
 #   .\Tools\build.ps1 -Config all      -Platform all        # Windows e Linux (dev/release)
-# Config:     dev (com cheats) | release (mercado, sem cheats) | all
+# Config:     dev (com cheats) | release (mercado, sem cheats) | cheats (release com cheats, sem logs de dev) | all
 # Platform:   windows | linux | all
 # MaxThreads: limita nucleos/prioridade da CPU (padrao: sem limite)
 # Saida em Builds\{Dev|Release}-{Windows|Linux}. O Unity precisa estar FECHADO neste projeto.
 # Build de Linux exige o modulo "Linux Build Support" instalado no Unity Hub.
 param(
-    [ValidateSet('dev', 'release', 'all')][string]$Config = 'all',
+    [ValidateSet('dev', 'release', 'cheats', 'all')][string]$Config = 'all',
     [ValidateSet('windows', 'linux', 'all')][string]$Platform = 'all',
     [int]$MaxThreads = -1,
     [string]$UnityPath = $env:UNITY_PATH
@@ -27,7 +27,7 @@ if (-not (Test-Path $UnityPath)) {
 }
 
 $suffix = @{ 'windows' = 'Windows'; 'linux' = 'Linux'; 'all' = 'All' }[$Platform]
-$prefix = @{ 'dev' = 'BuildDev'; 'release' = 'BuildRelease'; 'all' = 'Build' }[$Config]
+$prefix = @{ 'dev' = 'BuildDev'; 'release' = 'BuildRelease'; 'cheats' = 'BuildCheats'; 'all' = 'Build' }[$Config]
 if ($Config -eq 'all' -and $Platform -eq 'all') {
     $method = 'BuildAll'
 } else {

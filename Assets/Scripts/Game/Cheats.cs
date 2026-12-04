@@ -8,7 +8,7 @@ namespace ProceduralHappy.Game
     /// sobre o que está ligado — uma flag espalhada dentro de um sistema qualquer é a que
     /// alguém esquece ligada.
     ///
-    /// Só existem no Editor e em build de desenvolvimento (Development Build). Na build de
+    /// Só existem no Editor, em Development Build e na Release com cheats (define CHEATS_ENABLED, sem logs de dev). Na build de
     /// mercado <see cref="Available"/> é falso: as flags ficam sempre desligadas, o menu não
     /// mostra o botão e nem o PlayerPrefs é lido. Nos builds de dev o menu de cheats liga e
     /// desliga cada um separadamente, e a escolha fica guardada entre sessões.
@@ -27,11 +27,11 @@ namespace ProceduralHappy.Game
         private const string InfiniteHealthKey = "ProceduralHappy.Cheat.InfiniteHealth";
         private const string InfiniteStaminaKey = "ProceduralHappy.Cheat.InfiniteStamina";
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        /// <summary>Se esta build oferece cheats (Editor e Development Build).</summary>
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHEATS_ENABLED
+        /// <summary>Se esta build oferece cheats (Editor, Development Build ou Release com CHEATS_ENABLED).</summary>
         public static bool Available => true;
 #else
-        /// <summary>Se esta build oferece cheats (Editor e Development Build).</summary>
+        /// <summary>Se esta build oferece cheats (Editor, Development Build ou Release com CHEATS_ENABLED).</summary>
         public static bool Available => false;
 #endif
 
