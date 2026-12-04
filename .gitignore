@@ -73,3 +73,4 @@ Documentation/*.toc
 # --- Fora do repositorio (mantidos so localmente) ---
 Documentation/
 Screenshots/
+*.pdf
