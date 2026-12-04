@@ -59,7 +59,7 @@ O risco faz parte da progressão:
 - **Linguagem:** C#
 - **Renderização e UI:** Universal Render Pipeline (`17.6.0`), Unity uGUI (`2.6.0`)
 - **Entrada:** Unity Input System (`1.20.0`)
-- **Multiplayer (opcional):** Photon Fusion `2.1.4` (`GameMode.Shared` + WebSocket para WebGL)
+- **Multiplayer (opcional):** Photon Fusion `2.1.4` (`GameMode.Shared`)
 - **Testes:** suíte de testes unitários/lógicos em `Tests/`
 
 ---
@@ -67,7 +67,7 @@ O risco faz parte da progressão:
 ## Como Clonar, Compilar e Rodar Localmente
 
 ### Pré-requisitos
-- [Unity Hub](https://unity.com/download) com o **Unity `6000.6.0f1`** instalado (e o módulo **WebGL Build Support** / **Linux Build Support**, caso queira gerar builds para essas plataformas).
+- [Unity Hub](https://unity.com/download) com o **Unity `6000.6.0f1`** instalado (e o módulo **Linux Build Support**, caso queira gerar build para Linux).
 - Git instalado.
 
 ### 1. Clonar o repositório
@@ -90,9 +90,6 @@ Feche o Unity Editor antes de rodar os scripts de build automatizados (`Assets/S
 # Build de mercado (sem cheats) para Windows
 .\Tools\build.ps1 -Config release -Platform windows
 
-# Build WebGL pronta para GitHub Pages (pasta docs/)
-.\Tools\build.ps1 -Config pages
-
 # Builds Dev + Release para Windows e Linux
 .\Tools\build.ps1 -Config all -Platform all
 ```
@@ -100,15 +97,7 @@ Feche o Unity Editor antes de rodar os scripts de build automatizados (`Assets/S
 **Linux / macOS / Git Bash:**
 ```bash
 ./Tools/build.sh release linux
-./Tools/build.sh pages
 ```
-
-### 4. Testar a build WebGL (`docs/`) localmente
-Navegadores bloqueiam arquivos WebGL abertos diretamente via `file://`. Para testar localmente, suba um servidor HTTP simples na pasta `docs/`:
-```bash
-python -m http.server 8000 --directory docs
-```
-Depois acesse `http://localhost:8000`.
 
 ---
 
@@ -123,7 +112,7 @@ Depois acesse `http://localhost:8000`.
 │   ├── Scripts/
 │   │   ├── Abilities/      # Habilidades especiais e movesets dos chefes
 │   │   ├── Combat/         # Vida, estamina, adrenalina, projéteis, baús e HUD
-│   │   ├── Editor/         # Menu e scripts de build (Windows/Linux/WebGL)
+│   │   ├── Editor/         # Menu e scripts de build (Windows/Linux)
 │   │   ├── Enemy/          # IA, escalonamento, chefes e estratégias de ataque
 │   │   ├── Floor/          # Gerador topológico do andar (FloorGenerator)
 │   │   ├── Game/           # MainMenu, GameFlow, PauseMenu, Stats, Arsenal e Cheats
@@ -134,8 +123,6 @@ Depois acesse `http://localhost:8000`.
 │   │   ├── Room/           # Salas, decoração, portas, portal e DijkstraMap
 │   │   ├── UI/             # Tema e helpers de layout em runtime
 │   │   └── Weapons/        # Catálogo das 9 armas, loadout e cofre permanente
-│   └── WebGLTemplates/     # Template WebGL customizado para publicação web
-├── docs/                   # Build WebGL publicada via GitHub Pages
 ├── Packages/               # Manifesto de pacotes Unity
 ├── ProjectSettings/        # Configurações do projeto Unity
 ├── Tests/                  # Casos de teste da lógica do jogo

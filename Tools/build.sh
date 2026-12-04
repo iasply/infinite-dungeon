@@ -3,13 +3,11 @@
 #
 #   ./Tools/build.sh dev      windows
 #   ./Tools/build.sh release  linux
-#   ./Tools/build.sh release  webgl
-#   ./Tools/build.sh pages
 #   ./Tools/build.sh all      all        # Windows e Linux (dev/release)
 #
-# Config:   dev (com cheats) | release (mercado, sem cheats) | pages (WebGL em docs/) | all
-# Platform: windows | linux | webgl | all
-# Saida em Builds/{Dev|Release}-{Windows|Linux|WebGL} ou docs/. O Unity precisa estar FECHADO neste projeto.
+# Config:   dev (com cheats) | release (mercado, sem cheats) | all
+# Platform: windows | linux | all
+# Saida em Builds/{Dev|Release}-{Windows|Linux}. O Unity precisa estar FECHADO neste projeto.
 # Defina UNITY_PATH se o executavel do Unity nao estiver no caminho padrao.
 set -euo pipefail
 
@@ -17,8 +15,8 @@ CONFIG="${1:-all}"
 PLATFORM="${2:-all}"
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-case "$CONFIG" in dev|release|pages|all) ;; *) echo "Config invalida: $CONFIG (dev|release|pages|all)"; exit 2;; esac
-case "$PLATFORM" in windows|linux|webgl|all) ;; *) echo "Plataforma invalida: $PLATFORM (windows|linux|webgl|all)"; exit 2;; esac
+case "$CONFIG" in dev|release|all) ;; *) echo "Config invalida: $CONFIG (dev|release|all)"; exit 2;; esac
+case "$PLATFORM" in windows|linux|all) ;; *) echo "Plataforma invalida: $PLATFORM (windows|linux|all)"; exit 2;; esac
 
 if [[ -z "${UNITY_PATH:-}" ]]; then
   VERSION="$(grep -oP 'm_EditorVersion:\s*\K\S+' "$PROJECT/ProjectSettings/ProjectVersion.txt")"
@@ -34,15 +32,8 @@ if [[ -z "${UNITY_PATH:-}" || ! -x "$UNITY_PATH" ]]; then
   exit 1
 fi
 
-cap() {
-  case "$1" in
-    webgl) echo "WebGL" ;;
-    *) echo "$(tr '[:lower:]' '[:upper:]' <<< "${1:0:1}")${1:1}" ;;
-  esac
-}
-if [[ "$CONFIG" == "pages" ]]; then
-  METHOD="BuildGitHubPages"
-elif [[ "$CONFIG" == "all" && "$PLATFORM" == "all" ]]; then
+cap() { echo "$(tr '[:lower:]' '[:upper:]' <<< "${1:0:1}")${1:1}"; }
+if [[ "$CONFIG" == "all" && "$PLATFORM" == "all" ]]; then
   METHOD="BuildAll"
 else
   PREFIX=$([[ "$CONFIG" == "dev" ]] && echo BuildDev || ([[ "$CONFIG" == "release" ]] && echo BuildRelease || echo Build))

@@ -23,12 +23,12 @@ Objetivo: cobrir **pitch comercial**, **escolhas de design**, **gameplay ao vivo
 - **Chefes como "versão extrema" do próprio jogador:**
   - *A Caçadora* (Arco), *O Colosso* (Martelo) e *O Duelista* (Espada) usam as mesmas regras e habilidades das armas do jogador — tornando os golpes legíveis antes mesmo de enfrentá-los.
 - **UI e cena minimalistas em runtime:**
-  - `MainMenu` e HUD são construídos 100% em código em tempo de execução, evitando conflitos de prefabs e facilitando manutenção e builds para múltiplas plataformas (Windows, Linux e WebGL).
+  - `MainMenu` e HUD são construídos 100% em código em tempo de execução, evitando conflitos de prefabs e facilitando manutenção e builds para múltiplas plataformas (Windows e Linux).
 
 ---
 
 ### 2:05 – 4:30 | Demonstração de Gameplay (Versão Final Publicada)
-> *Mostrar rodando na versão final publicada no Itch.io (`https://iury-amorim.itch.io/infinitedungeon`) — ou no navegador caso tenha publicado também o WebGL.*
+> *Mostrar rodando na versão final publicada no Itch.io (`https://iury-amorim.itch.io/infinitedungeon`).*
 
 1. **Menu Inicial & Arsenal (2:05 – 2:30):**
    - Mostrar o link público carregado no navegador, abrir **Meu Arsenal** (escolher armas/armadura ou deixar um slot vazio propositalmente) e **Estatísticas**.
@@ -65,7 +65,5 @@ Objetivo: cobrir **pitch comercial**, **escolhas de design**, **gameplay ao vivo
    - `WeaponVault`, `ArmorVault` e `GameStats` persistem os dados em `PlayerPrefs`. `GameFlow` observa os eventos `Health.Died` e `LevelRuntime.LevelCompleted`: na vitória, salva o equipamento levado; na derrota, sorteia e remove apenas um item levado (garantindo que nunca remova a última unidade de cada tipo).
 
 5. **"Como funciona o multiplayer PvP sem servidor dedicado?"**
-   - Usa **Photon Fusion 2.1.4** em `GameMode.Shared` (com `WebSocket.jslib` no WebGL). Os clientes não trafegam o mapa pela rede: o código da sala é convertido em uma seed determinística via hash **FNV-1a** (`NetSession.Seed`), gerando o mesmo andar linear de 3 salas (Lobby 1, Arena, Lobby 2) nos dois lados.
+   - Usa **Photon Fusion 2.1.4** em `GameMode.Shared`. Os clientes não trafegam o mapa pela rede: o código da sala é convertido em uma seed determinística via hash **FNV-1a** (`NetSession.Seed`), gerando o mesmo andar linear de 3 salas (Lobby 1, Arena, Lobby 2) nos dois lados.
 
-6. **"Por que foi necessário ajustar a build WebGL para o GitHub Pages?"**
-   - O GitHub Pages não permite configurar headers HTTP `Content-Encoding` para arquivos `.gz`/`.br`, então configuramos compressão Gzip com `DecompressionFallback` habilitado, arquivo `.nojekyll` em `docs/`, ocultação do botão *Sair* no navegador (`#if !UNITY_WEBGL`) e prevenção de scroll da página ao apertar `Espaço`/setas.

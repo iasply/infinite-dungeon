@@ -1,0 +1,51 @@
+Projeto Prático: Desenvolvimento e Publicação de Jogo Digital
+Objetivo: Projetar, desenvolver, versionar e publicar um jogo digital funcional, cobrindo todas as etapas do ciclo de vida de desenvolvimento de software aplicado a jogos.
+📦 Entregáveis Obrigatórios
+Os grupos (ou alunos individuais) deverão submeter quatro artefatos fundamentais para a conclusão do projeto. A ausência de qualquer um dos itens impactará diretamente a nota final.
+1. Documentação (PDF sobre o Jogo)
+Um documento formal em formato .pdf detalhando o projeto do jogo. Deve conter:
+Capa e Identificação: Nome do jogo, nome dos integrantes e data.
+Game Design Document (GDD) Resumido: Gênero, público-alvo, sinopse da história (se houver) e objetivo principal do jogador.
+Mecânicas e Controles: Explicação de como o jogo funciona, regras e mapeamento de controles (teclado, mouse ou controle).
+Arquitetura e Tecnologias: Motor gráfico utilizado (Unity, Godot, Unreal, etc.), linguagens de programação e bibliotecas de terceiros.
+Conclusão: Principais desafios técnicos enfrentados durante o desenvolvimento e como foram solucionados.
+2. Apresentação do Jogo
+Uma defesa ao vivo (vídeo gravado) demonstrando o projeto finalizado.
+Tempo: 5 minutos de duração.
+Conteúdo: Pitch comercial do jogo (vendendo a ideia), explicação das escolhas de design e um gameplay (demonstração ao vivo) rodando a versão final.
+Sessão de Q&A: O grupo deve estar preparado para responder perguntas técnicas sobre o código e as mecânicas.
+3. Repositório (GitHub do Jogo)
+O código-fonte completo deve estar versionado e acessível.
+Organização: Estrutura de pastas limpa e código comentado nas lógicas mais complexas.
+README.md: O repositório deve ter um arquivo README bem estruturado com instruções de como clonar, compilar e rodar o jogo localmente, além de screenshots da gameplay.
+4. Hospedagem (Local onde o Jogo está Hospedado)
+O jogo não pode ficar apenas na máquina dos desenvolvedores; ele deve estar acessível para o público jogar.
+Plataformas Aceitas: Itch.io, GitHub Pages (para jogos Web/HTML5), Vercel, Netlify, ou lojas oficiais (Play Store, Steam).
+Acessibilidade: O link deve ser público. Na página de hospedagem, deve haver uma breve descrição e instruções básicas para jogar.
+📊 Critérios de Avaliação (Nota Total: 10,0)
+A avaliação será distribuída de acordo com a qualidade, funcionalidade e apresentação de cada entregável.
+
+
+
+
+Documentação (PDF)
+Clareza, formatação, detalhamento das mecânicas e completude do GDD.
+2,0
+Repositório (GitHub)
+Qualidade do código, README.md, versionamento contínuo e organização estrutural.
+2,5
+Hospedagem e Funcionalidade
+Jogo acessível pelo link, sem bugs críticos que impeçam o progresso, e mecânicas funcionando conforme o PDF.
+3,5
+Apresentação e Defesa
+Domínio do conteúdo, clareza na comunicação, demonstração fluida e respostas aos questionamentos.
+2,0
+TOTAL
+
+10,0📅 Instruções de Envio
+Prazo Final: data da prova
+Formato de Entrega: Um único aluno do grupo deve enviar um arquivo .zip ou submeter um formulário contendo:
+O arquivo Documentacao_NomeDoJogo.pdf.
+O link para o repositório do GitHub.
+O link público da Hospedagem (ex: Itch.io).
+Atrasos: Entregas após o prazo sofrerão penalidade de [Inserir %] na nota final por dia de atraso.

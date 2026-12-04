@@ -105,7 +105,7 @@
     \item \textbf{Título:} Infinite Dungeon.
     \item \textbf{Gênero:} Roguelike / Dungeon Crawler de ação top-down 2D (com modo PvP opcional 1v1).
     \item \textbf{Público-alvo:} Jogadores casuais e entusiastas de jogos \emph{indie} e \emph{roguelike} que apreciam partidas rápidas, combate tático baseado em gerenciamento de recursos e rejogabilidade procedural.
-    \item \textbf{Plataformas:} Windows 64-bit (hospedado no Itch.io), Linux 64-bit e WebGL.
+    \item \textbf{Plataformas:} Windows 64-bit (hospedado no Itch.io) e Linux 64-bit.
 \end{itemize}
 
 \subsection{Sinopse}
@@ -199,8 +199,8 @@ A partir do menu inicial, o jogador pode digitar um código de sala no painel de
         Pipeline de Renderização & Universal Render Pipeline (URP) \texttt{17.6.0} \\
         Sistema de Entrada & Unity Input System \texttt{1.20.0} \\
         Interface Gráfica & Unity uGUI \texttt{2.6.0} (construída integralmente via código em runtime) \\
-        Multiplayer Online & Photon Fusion \texttt{2.1.4} (\texttt{GameMode.Shared} + WebSocket para WebGL) \\
-        Plataformas de Build & WebGL (GitHub Pages), Windows 64-bit e Linux 64-bit \\
+        Multiplayer Online & Photon Fusion \texttt{2.1.4} (\texttt{GameMode.Shared}) \\
+        Plataformas de Build & Windows 64-bit e Linux 64-bit \\
         \bottomrule
     \end{tabular}
     \caption{Tecnologias, pacotes e versões utilizadas no projeto.}
@@ -215,7 +215,7 @@ Os scripts em \texttt{Assets/Scripts/} estão divididos por domínio de responsa
     \item \texttt{Enemy/}: IA modular que consulta o \texttt{RoomPathfinder} e delega a forma de ataque ao padrão \emph{Strategy} (\texttt{BoxHitStrategy} para corpo a corpo e \texttt{ProjectileStrategy} para combate à distância), compartilhando as mesmas definições de armas do jogador.
     \item \texttt{Game/} e \texttt{UI/}: \texttt{MainMenu}, \texttt{ArsenalPanel}, \texttt{StatsPanel}, \texttt{PauseMenu}, \texttt{GameStats} e \texttt{GameFlow}. Toda a UI e os marcadores visuais de combate são criados dinamicamente em tempo de execução, mantendo as cenas (\texttt{MainMenu.unity} e \texttt{SampleScene.unity}) leves e livres de conflitos de prefab.
     \item \texttt{Net/}: camada isolada (\texttt{NetBootstrap}, \texttt{NetSession}, \texttt{NetRoomPanel}, \texttt{RemoteAvatar}) que acopla o multiplayer às mesmas cenas existentes sem alterar a lógica do modo solo.
-    \item \texttt{Editor/} e \texttt{Tools/}: \texttt{BuildMenu.cs}, \texttt{build.ps1} e \texttt{build.sh} automatizam builds \emph{Dev} (com painel de cheats habilitado via \texttt{DEVELOPMENT\_BUILD}) e \emph{Release} (sem cheats) para Windows, Linux e WebGL (GitHub Pages).
+    \item \texttt{Editor/} e \texttt{Tools/}: \texttt{BuildMenu.cs}, \texttt{build.ps1} e \texttt{build.sh} automatizam builds \emph{Dev} (com painel de cheats habilitado via \texttt{DEVELOPMENT\_BUILD}) e \emph{Release} (sem cheats) para Windows e Linux.
 \end{itemize}
 
 \subsection{Fluxo de Cenas}
@@ -244,8 +244,7 @@ O desenvolvimento do \emph{Infinite Dungeon} cobriu todo o ciclo de vida de um j
     \item \textbf{Sincronização de mapa no modo PvP sem tráfego pesado de rede:}
     Em vez de serializar todos os tiles da masmorra pela rede no Photon Fusion, o código da sala digitado pelos jogadores é convertido em uma semente determinística via hash \textbf{FNV-1a} (\texttt{NetSession.Seed}), garantindo que ambos os clientes gerem exatamente o mesmo andar localmente.
 
-    \item \textbf{Adaptação para hospedagem estática no GitHub Pages (WebGL):}
-    Servidores estáticos do GitHub Pages não permitem configurar cabeçalhos HTTP \texttt{Content-Encoding} para arquivos \texttt{.gz}/\texttt{.br}. Para viabilizar o carregamento rápido e compatível no navegador, a build WebGL foi automatizada em \texttt{BuildMenu.BuildGitHubPages} com compressão \emph{Gzip} aliada a \texttt{decompressionFallback = true}, arquivo \texttt{.nojekyll}, ocultação do botão \emph{Sair} no navegador (\texttt{\#if !UNITY\_WEBGL}) e template HTML dedicado com descrição e controles.
+
 \end{enumerate}
 
 \end{document}

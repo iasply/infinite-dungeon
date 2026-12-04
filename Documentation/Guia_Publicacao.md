@@ -1,42 +1,15 @@
-# Guia de Publicação — GitHub Pages e Itch.io
+# Guia de Publicação — Itch.io
 
-Este guia cobre as duas opções aceitas em `requisitos.txt` para deixar o **Infinite Dungeon** acessível publicamente.
-
----
-
-## Opção A — GitHub Pages (WebGL direto da pasta `docs/`)
-
-1. Aguarde a conclusão da build em `docs/` (`Tools/build.ps1 -Config pages`).
-2. Teste localmente antes de subir:
-   ```bash
-   python -m http.server 8000 --directory docs
-   ```
-   Acesse `http://localhost:8000` e valide menu, combate, chefe, portal e (se quiser) PvP online.
-3. Confirme que nenhum arquivo em `docs/Build/` ultrapassa **100 MB** (limite do GitHub).
-4. Envie para o GitHub:
-   ```bash
-   git add .
-   git commit -m "Adiciona documentacao, README e build WebGL para GitHub Pages"
-   git push origin main
-   ```
-5. No GitHub, acesse o repositório → **Settings → Pages**:
-   - **Source:** `Deploy from a branch`
-   - **Branch:** `main` | Pasta: `/docs` → clique em **Save**.
-6. Em 1–3 minutos o jogo ficará público em `https://iasply.github.io/infinite-dungeon/`.
+Este guia cobre a publicação do **Infinite Dungeon** no Itch.io (download do executável Windows).
 
 ---
 
-## Opção B — Itch.io (WebGL no navegador e/ou Download Windows)
+## Itch.io (Download Windows)
 
-O Itch.io aceita arquivos de até **1 GB** por upload e pode hospedar tanto a versão **HTML5/WebGL** (a mesma da pasta `docs/`) quanto o executável **Windows Release** (`Builds/Release-Windows`).
+O Itch.io aceita arquivos de até **1 GB** por upload e hospeda o executável **Windows Release** (`Builds/Release-Windows`).
 
 ### O que subir no Itch.io
-- **Para rodar direto no navegador (recomendado):**
-  1. Compacte o **conteúdo** da pasta `docs/` em um `.zip` (garantindo que `index.html`, `Build/` e `TemplateData/` fiquem na raiz do `.zip`, não dentro de uma subpasta `docs/`).
-  2. No painel do projeto no Itch.io, em **Kind of project**, selecione **HTML**.
-  3. Faça upload do `.zip` e marque **"This file will be played in the browser"**.
-  4. Em **Viewport dimensions**, configure `1280 x 720` (ou `960 x 600`) e habilite **Fullscreen button**.
-- **Para disponibilizar download Windows (opcional / plano B):**
+- **Download Windows:**
   > **Importante:** Não suba `Builds/Dev-Windows` (contém o painel de Cheats). Gere antes a versão de mercado (usa Mono e leva menos de 1 minuto):
   ```powershell
   .\Tools\build.ps1 -Config release -Platform windows

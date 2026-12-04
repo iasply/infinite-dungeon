@@ -1,18 +1,15 @@
 # Builds do projeto pela linha de comando (Windows / PowerShell).
 #   .\Tools\build.ps1 -Config dev      -Platform windows
 #   .\Tools\build.ps1 -Config release  -Platform linux
-#   .\Tools\build.ps1 -Config release  -Platform webgl
-#   .\Tools\build.ps1 -Config pages                      # gera docs/ para GitHub Pages (limita CPU p/ evitar aquecimento)
-#   .\Tools\build.ps1 -Config pages -MaxThreads 2        # limita explicitamente a N threads
 #   .\Tools\build.ps1 -Config all      -Platform all        # Windows e Linux (dev/release)
-# Config:     dev (com cheats) | release (mercado, sem cheats) | pages (WebGL em docs/) | all
-# Platform:   windows | linux | webgl | all
-# MaxThreads: limita nucleos/prioridade da CPU (padrao: 2 em WebGL/pages, 0 = sem limite nos demais)
-# Saida em Builds\{Dev|Release}-{Windows|Linux|WebGL} ou docs/. O Unity precisa estar FECHADO neste projeto.
+# Config:     dev (com cheats) | release (mercado, sem cheats) | all
+# Platform:   windows | linux | all
+# MaxThreads: limita nucleos/prioridade da CPU (padrao: sem limite)
+# Saida em Builds\{Dev|Release}-{Windows|Linux}. O Unity precisa estar FECHADO neste projeto.
 # Build de Linux exige o modulo "Linux Build Support" instalado no Unity Hub.
 param(
-    [ValidateSet('dev', 'release', 'pages', 'all')][string]$Config = 'all',
-    [ValidateSet('windows', 'linux', 'webgl', 'all')][string]$Platform = 'all',
+    [ValidateSet('dev', 'release', 'all')][string]$Config = 'all',
+    [ValidateSet('windows', 'linux', 'all')][string]$Platform = 'all',
     [int]$MaxThreads = -1,
     [string]$UnityPath = $env:UNITY_PATH
 )
@@ -29,11 +26,9 @@ if (-not (Test-Path $UnityPath)) {
     throw "Unity nao encontrado em '$UnityPath'. Passe -UnityPath ou defina a variavel UNITY_PATH."
 }
 
-$suffix = @{ 'windows' = 'Windows'; 'linux' = 'Linux'; 'webgl' = 'WebGL'; 'all' = 'All' }[$Platform]
+$suffix = @{ 'windows' = 'Windows'; 'linux' = 'Linux'; 'all' = 'All' }[$Platform]
 $prefix = @{ 'dev' = 'BuildDev'; 'release' = 'BuildRelease'; 'all' = 'Build' }[$Config]
-if ($Config -eq 'pages') {
-    $method = 'BuildGitHubPages'
-} elseif ($Config -eq 'all' -and $Platform -eq 'all') {
+if ($Config -eq 'all' -and $Platform -eq 'all') {
     $method = 'BuildAll'
 } else {
     $method = "$prefix$suffix"
@@ -46,7 +41,7 @@ Write-Host "Unity: $UnityPath"
 Write-Host "Metodo: BuildMenu.$method   (log: $log)"
 
 if ($MaxThreads -lt 0) {
-    $MaxThreads = if ($Config -eq 'pages' -or $Platform -eq 'webgl') { 2 } else { 0 }
+    $MaxThreads = 0
 }
 
 $prevProcs = $env:NUMBER_OF_PROCESSORS
